@@ -10,13 +10,13 @@ class Footer extends StatelessWidget {
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
 
     return Container(
-      width: MediaQuery.of(context).size.width,
-      decoration: BoxDecoration(
-        color: AppColors.whiteSmoke,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.primary,
         border: Border(
           top: BorderSide(
-            color: Colors.black.withOpacity(0.3),
-            width: 1,
+            color: AppColors.yellowGold,
+            width: 2,
           ),
         ),
       ),
@@ -25,7 +25,7 @@ class Footer extends StatelessWidget {
         bottom: true,
         child: Container(
           alignment: Alignment.center,
-          constraints: const BoxConstraints(minHeight: 70),
+          constraints: const BoxConstraints(minHeight: 64),
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
@@ -34,7 +34,11 @@ class Footer extends StatelessWidget {
           ),
           child: Text(
             'Copyright © 2023 GestFin',
-            style: GoogleFonts.poppins(color: AppColors.primary, fontSize: 15),
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(
+              color: AppColors.whiteSmoke,
+              fontSize: 14,
+            ),
           ),
         ),
       ),

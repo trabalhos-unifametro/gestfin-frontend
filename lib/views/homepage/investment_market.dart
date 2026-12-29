@@ -135,6 +135,8 @@ class _InvestmentmarketPageState extends State<InvestmentmarketPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
     return BaseLayout(
       title: "Criptomoedas",
       body: Column(
@@ -142,10 +144,10 @@ class _InvestmentmarketPageState extends State<InvestmentmarketPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 30),
-            width: MediaQuery.of(context).size.width,
-            constraints: const BoxConstraints(
-              minHeight: 300,
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 30, vertical: 24),
+            width: double.infinity,
+            constraints: BoxConstraints(
+              minHeight: isMobile ? 190 : 280,
             ),
             decoration: const BoxDecoration(
               image: DecorationImage(
@@ -156,15 +158,16 @@ class _InvestmentmarketPageState extends State<InvestmentmarketPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.max,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Criptomoedas e Ações', style: GoogleFonts.poppins(fontSize: 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold),),
-                Text('Aqui você irá poder ver as pirncipais ações, criptos e as variações em tempo real.', style: GoogleFonts.poppins(fontSize: 18, color: AppColors.whiteSmoke),),
+                Text('Criptomoedas e Ações', style: GoogleFonts.poppins(fontSize: isMobile ? 21 : 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text('Aqui você irá poder ver as principais ações, criptos e as variações em tempo real.', style: GoogleFonts.poppins(fontSize: isMobile ? 14 : 18, color: AppColors.whiteSmoke)),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 30),
+            padding: EdgeInsets.symmetric(vertical: 20, horizontal: isMobile ? 16 : 30),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.start,
               crossAxisAlignment: CrossAxisAlignment.start,

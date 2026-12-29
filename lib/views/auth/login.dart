@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gestfin_frontend/services/session.dart';
 import 'package:gestfin_frontend/utils/app_colors.dart';
 import 'package:go_router/go_router.dart';
@@ -33,11 +34,17 @@ class _LoginPageState extends State<LoginPage> {
   bool remember = false;
   bool disabledBtn = false;
   late AuthenticationService authService = AuthenticationService();
-  final List<String> genders = [
-    'Masculino',
-    'Feminino'
-  ];
+  final List<String> genders = ['Masculino', 'Feminino'];
   late AppState appState;
+
+  static const SystemUiOverlayStyle _overlayStyle = SystemUiOverlayStyle(
+    statusBarColor: AppColors.primary,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: AppColors.primary,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarDividerColor: Colors.transparent,
+  );
 
   @override
   void initState() {
@@ -57,15 +64,11 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void changeTogglePassword() {
-    setState(() {
-      togglePassword = !togglePassword;
-    });
+    setState(() => togglePassword = !togglePassword);
   }
 
   void changeTogglePasswordRegister() {
-    setState(() {
-      togglePasswordRegister = !togglePasswordRegister;
-    });
+    setState(() => togglePasswordRegister = !togglePasswordRegister);
   }
 
   Color getColorCheckbox(Set<MaterialState> states) {
@@ -81,24 +84,22 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void onChangedSelect(String? value) {
-    setState(() {
-      selectedValue = value;
-    });
+    setState(() => selectedValue = value);
   }
 
   void changeDisabledBtnLogin(bool value) {
-    setState(() {
-      disabledBtn = value;
-    });
+    if (!mounted) return;
+    setState(() => disabledBtn = value);
   }
 
   void logIn() async {
     changeDisabledBtnLogin(true);
     if (email.text.isNotEmpty && password.text.isNotEmpty) {
-      await authService.login(email.text, password.text).
-      then((Response res) async {
+      await authService.login(email.text, password.text).then((Response res) async {
+        if (!mounted) return;
         if (res.type == TypeResponse.success) {
           Session.save(res.response['token'], res.response['name']).then((value) {
+            if (!mounted) return;
             if (value) {
               appState.setUsername(res.response['name']);
               appState.setIsLoggedIn(true);
@@ -109,10 +110,11 @@ class _LoginPageState extends State<LoginPage> {
             changeDisabledBtnLogin(false);
           });
         } else {
-          Alert.show(context, res.response, type: TypeAlert.error);
+          Alert.show(context, res.response.toString(), type: TypeAlert.error);
           changeDisabledBtnLogin(false);
         }
       }).catchError((_) {
+        if (!mounted) return;
         Alert.show(context, "Ocorreu um erro!", type: TypeAlert.error);
         changeDisabledBtnLogin(false);
       });
@@ -124,222 +126,284 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final bool isCompact = screenWidth < 780;
+    final bool isNarrow = screenWidth < 430;
 
-    return Scaffold(
-      body: Container(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/background-auth.png'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: SafeArea(
-          top: true,
-          bottom: true,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: 24.0 + bottomInset),
-            child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 50),
-              color: Colors.transparent,
-              alignment: Alignment.center,
-              width: MediaQuery.of(context).size.width,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  child: Image.asset('assets/images/logo.png', fit: BoxFit.cover, width: 220,),
-                  onTap: () {
-                    context.go('/');
-                  },
-                ),
-              ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _overlayStyle,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/background-auth.png'),
+              fit: BoxFit.cover,
             ),
-            Container(
-              constraints: const BoxConstraints(
-                maxWidth: 900
+          ),
+          alignment: Alignment.center,
+          child: SafeArea(
+            top: true,
+            bottom: true,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                isCompact ? 16 : 24,
+                isCompact ? 20 : 40,
+                isCompact ? 16 : 24,
+                24.0 + bottomInset,
               ),
-              decoration: BoxDecoration(
-                color: Colors.white60,
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 50),
-                          child: Text('Entre', style: GoogleFonts.poppins(color: Colors.white, fontSize: 20),),
+                  Container(
+                    padding: EdgeInsets.only(bottom: isCompact ? 24 : 40),
+                    alignment: Alignment.center,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                          width: isCompact ? 170 : 220,
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(50),
-                          child: Form(
-                            child: Column(
-                              children: [
-                                Input(
-                                  fillColor: Colors.white.withOpacity(0.5),
-                                  controller: email,
-                                  hintText: 'Informe seu email',
-                                  fontColor: AppColors.whiteSmoke,
-                                  type: TextInputType.emailAddress,
-                                ),
-                                const SizedBox(height: 40,),
-                                Input(
-                                  isObscure: togglePassword,
-                                  fillColor: Colors.white.withOpacity(0.5),
-                                  controller: password,
-                                  hintText: 'Informe sua senha',
-                                  fontColor: AppColors.whiteSmoke,
-                                  type: TextInputType.visiblePassword,
-                                  hasSuffix: true,
-                                  onTapSuffixIcon: changeTogglePassword,
-                                  suffixIconData: togglePassword ? MdiIcons.eyeOff : MdiIcons.eye,
-                                ),
-                                const SizedBox(height: 40,),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.start,
-                                      children: [
-                                        Checkbox(
-                                          checkColor: Colors.white,
-                                          fillColor: MaterialStateProperty.resolveWith(getColorCheckbox),
-                                          value: remember,
-                                          side: const BorderSide(
-                                            color: Colors.transparent
-                                          ),
-                                          onChanged: (bool? value) {
-                                            setState(() {
-                                              remember = value!;
-                                            });
-                                          },
-                                        ),
-                                        MouseRegion(
-                                          cursor: SystemMouseCursors.click,
-                                          child: GestureDetector(
-                                            child: Text('Lembrar de mim.', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),),
-                                            onTap: () {
-                                              setState(() {
-                                                remember = !remember;
-                                              });
-                                            },
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    MouseRegion(
-                                      cursor: SystemMouseCursors.click,
-                                      child: GestureDetector(
-                                        child: Text('Esqueceu sua senha?', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),),
-                                        onTap: () {
-                                          context.go('/auth/recuperar-senha');
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 40,),
-                                Button(
-                                  disabled: disabledBtn,
-                                  onPressed: () {
-                                    logIn();
-                                  },
-                                  title: disabledBtn ? 'Aguarde...' : 'Entrar',
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      ],
+                        onTap: () => context.go('/'),
+                      ),
                     ),
                   ),
                   Container(
-                    height: 380,
-                    width: 1,
-                    color: Colors.white.withOpacity(0.5),
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 50),
-                          child: Text('Cadastre-se', style: GoogleFonts.poppins(color: Colors.white, fontSize: 20),),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(50),
-                          child: Form(
-                            child: Column(
-                              children: [
-                                Input(
-                                  fillColor: Colors.white.withOpacity(0.5),
-                                  controller: emailRegister,
-                                  hintText: 'Informe seu email',
-                                  fontColor: AppColors.whiteSmoke,
-                                  type: TextInputType.emailAddress,
+                    constraints: BoxConstraints(
+                      maxWidth: isCompact ? 500 : 900,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white60,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: isCompact
+                        ? Column(
+                            children: [
+                              _buildLoginSection(isCompact: true),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 20),
+                                child: Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: Colors.white.withOpacity(0.5),
                                 ),
-                                const SizedBox(height: 35,),
-                                Input(
-                                  isObscure: togglePasswordRegister,
-                                  fillColor: Colors.white.withOpacity(0.5),
-                                  controller: passwordRegister,
-                                  hintText: 'Informe uma senha',
-                                  fontColor: AppColors.whiteSmoke,
-                                  type: TextInputType.visiblePassword,
-                                  hasSuffix: true,
-                                  onTapSuffixIcon: changeTogglePasswordRegister,
-                                  suffixIconData: togglePasswordRegister ? MdiIcons.eyeOff : MdiIcons.eye,
-                                ),
-                                const SizedBox(height: 35,),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Flexible(
-                                      child: Select(
-                                        items: genders,
-                                        selectedValue: selectedValue,
-                                        hintText: 'Gênero',
-                                        onChanged: onChangedSelect,
-                                        fillColor: Colors.white.withOpacity(0.5),
-                                        fontColor: AppColors.whiteSmoke,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 20,),
-                                    Flexible(
-                                      child: Input(
-                                        fillColor: Colors.white.withOpacity(0.5),
-                                        controller: dateBirthRegister,
-                                        hintText: 'Data de nascimento',
-                                        fontColor: AppColors.whiteSmoke,
-                                        type: TextInputType.datetime,
-                                        fontSize: 13,
-                                      ),
-                                    )
-                                  ],
-                                ),
-                                const SizedBox(height: 35,),
-                                const Button(
-                                  title: 'Cadastrar',
-                                ),
-                              ],
-                            ),
+                              ),
+                              _buildRegisterSection(isCompact: true, isNarrow: isNarrow),
+                            ],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(child: _buildLoginSection(isCompact: false)),
+                              Container(
+                                height: 380,
+                                width: 1,
+                                color: Colors.white.withOpacity(0.5),
+                              ),
+                              Expanded(child: _buildRegisterSection(isCompact: false, isNarrow: false)),
+                            ],
                           ),
-                        )
-                      ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoginSection({required bool isCompact}) {
+    final double pad = isCompact ? 20 : 44;
+    final double gap = isCompact ? 20 : 32;
+
+    return Padding(
+      padding: EdgeInsets.all(pad),
+      child: Form(
+        child: Column(
+          children: [
+            Text(
+              'Entre',
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: gap),
+            Input(
+              fillColor: Colors.white.withOpacity(0.5),
+              controller: email,
+              hintText: 'Informe seu email',
+              fontColor: AppColors.whiteSmoke,
+              type: TextInputType.emailAddress,
+            ),
+            SizedBox(height: gap),
+            Input(
+              isObscure: togglePassword,
+              fillColor: Colors.white.withOpacity(0.5),
+              controller: password,
+              hintText: 'Informe sua senha',
+              fontColor: AppColors.whiteSmoke,
+              type: TextInputType.visiblePassword,
+              hasSuffix: true,
+              onTapSuffixIcon: changeTogglePassword,
+              suffixIconData: togglePassword ? MdiIcons.eyeOff : MdiIcons.eye,
+            ),
+            SizedBox(height: isCompact ? 16 : 28),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 8,
+              spacing: 12,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Checkbox(
+                      checkColor: Colors.white,
+                      fillColor: MaterialStateProperty.resolveWith(getColorCheckbox),
+                      value: remember,
+                      side: const BorderSide(color: Colors.transparent),
+                      onChanged: (bool? value) {
+                        setState(() => remember = value ?? false);
+                      },
+                    ),
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        child: Text(
+                          'Lembrar de mim.',
+                          style: GoogleFonts.poppins(fontSize: 12, color: Colors.white),
+                        ),
+                        onTap: () => setState(() => remember = !remember),
+                      ),
+                    ),
+                  ],
+                ),
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    child: Text(
+                      'Esqueceu sua senha?',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.white,
+                        decoration: TextDecoration.underline,
+                        decorationColor: Colors.white,
+                      ),
+                    ),
+                    onTap: () => context.go('/auth/recuperar-senha'),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: gap),
+            Button(
+              disabled: disabledBtn,
+              onPressed: logIn,
+              title: disabledBtn ? 'Aguarde...' : 'Entrar',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRegisterSection({required bool isCompact, required bool isNarrow}) {
+    final double pad = isCompact ? 20 : 44;
+    final double gap = isCompact ? 20 : 28;
+
+    return Padding(
+      padding: EdgeInsets.all(pad),
+      child: Form(
+        child: Column(
+          children: [
+            Text(
+              'Cadastre-se',
+              style: GoogleFonts.poppins(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: gap),
+            Input(
+              fillColor: Colors.white.withOpacity(0.5),
+              controller: emailRegister,
+              hintText: 'Informe seu email',
+              fontColor: AppColors.whiteSmoke,
+              type: TextInputType.emailAddress,
+            ),
+            SizedBox(height: gap),
+            Input(
+              isObscure: togglePasswordRegister,
+              fillColor: Colors.white.withOpacity(0.5),
+              controller: passwordRegister,
+              hintText: 'Informe uma senha',
+              fontColor: AppColors.whiteSmoke,
+              type: TextInputType.visiblePassword,
+              hasSuffix: true,
+              onTapSuffixIcon: changeTogglePasswordRegister,
+              suffixIconData: togglePasswordRegister ? MdiIcons.eyeOff : MdiIcons.eye,
+            ),
+            SizedBox(height: gap),
+            if (isNarrow)
+              Column(
+                children: [
+                  Select(
+                    items: genders,
+                    selectedValue: selectedValue,
+                    hintText: 'Gênero',
+                    onChanged: onChangedSelect,
+                    fillColor: Colors.white.withOpacity(0.5),
+                    fontColor: AppColors.whiteSmoke,
+                  ),
+                  const SizedBox(height: 16),
+                  Input(
+                    fillColor: Colors.white.withOpacity(0.5),
+                    controller: dateBirthRegister,
+                    hintText: 'Data de nascimento',
+                    fontColor: AppColors.whiteSmoke,
+                    type: TextInputType.datetime,
+                    fontSize: 13,
+                  ),
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: Select(
+                      items: genders,
+                      selectedValue: selectedValue,
+                      hintText: 'Gênero',
+                      onChanged: onChangedSelect,
+                      fillColor: Colors.white.withOpacity(0.5),
+                      fontColor: AppColors.whiteSmoke,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Input(
+                      fillColor: Colors.white.withOpacity(0.5),
+                      controller: dateBirthRegister,
+                      hintText: 'Data de nascimento',
+                      fontColor: AppColors.whiteSmoke,
+                      type: TextInputType.datetime,
+                      fontSize: 13,
                     ),
                   ),
                 ],
               ),
-            )
+            SizedBox(height: gap),
+            const Button(title: 'Cadastrar'),
           ],
-        ),
-          ),
         ),
       ),
     );

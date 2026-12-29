@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../utils/app_colors.dart';
@@ -13,7 +14,7 @@ class TableSimple extends StatefulWidget {
     this.wHeaders,
     this.sHeaders,
     this.wItems,
-    this.sItems
+    this.sItems,
   });
 
   @override
@@ -21,46 +22,65 @@ class TableSimple extends StatefulWidget {
 }
 
 class _TableSimpleState extends State<TableSimple> {
-
   @override
   Widget build(BuildContext context) {
-    return Table(
-      children: [
-        tHead(),
-        ...tBody()
-      ],
+    final int colCount = (widget.sHeaders?.isNotEmpty == true)
+        ? widget.sHeaders!.length
+        : (widget.wHeaders?.length ?? 1);
+    final double minTableWidth = math.max(560.0, colCount * 150.0);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double tableWidth = math.max(constraints.maxWidth, minTableWidth);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: tableWidth,
+            child: Table(
+              children: [
+                tHead(),
+                ...tBody(),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
   TableRow baseLine(List<Widget> list, Color backgroundColor) {
     return TableRow(
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          borderRadius: BorderRadius.circular(5),
-        ),
-        children: list
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      children: list,
     );
   }
 
   TableRow tHead() {
     List<Widget> columnsHeader = [];
 
-    if (widget.sHeaders!.isNotEmpty) {
+    if (widget.sHeaders != null && widget.sHeaders!.isNotEmpty) {
       for (int i = 0; i < widget.sHeaders!.length; i++) {
-        columnsHeader.add(Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-          child: Text(widget.sHeaders![i],
-            style: GoogleFonts.poppins(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: AppColors.whiteSmoke,
-              textStyle: const TextStyle(overflow: TextOverflow.ellipsis)
+        columnsHeader.add(
+          Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            child: Text(
+              widget.sHeaders![i],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: AppColors.whiteSmoke,
+              ),
             ),
           ),
-        ));
+        );
       }
-    } else if (widget.wHeaders!.isNotEmpty) {
+    } else if (widget.wHeaders != null && widget.wHeaders!.isNotEmpty) {
       for (int i = 0; i < widget.wHeaders!.length; i++) {
         columnsHeader.add(widget.wHeaders![i]);
       }
@@ -81,22 +101,26 @@ class _TableSimpleState extends State<TableSimple> {
   List<TableRow> tRowString(List<Map<dynamic, dynamic>> list) {
     List<TableRow> rows = [];
 
-    for(int i = 0; i < list.length; i++) {
+    for (int i = 0; i < list.length; i++) {
       List<Widget> row = [];
       for (final key in list[i].keys) {
-        row.add(Container(
-          alignment: Alignment.center,
-          margin: const EdgeInsets.only(top: 10),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-          child: Text('${list[i][key]}',
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              color: AppColors.primary,
-              textStyle: const TextStyle(overflow: TextOverflow.ellipsis)
+        row.add(
+          Container(
+            alignment: Alignment.center,
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+            child: Text(
+              '${list[i][key]}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: AppColors.primary,
+              ),
             ),
           ),
-        ));
+        );
       }
       rows.add(TableRow(children: row));
     }
@@ -107,16 +131,18 @@ class _TableSimpleState extends State<TableSimple> {
   List<TableRow> tRowWidget(List<List<Widget>> list) {
     List<TableRow> rows = [];
 
-    for(int i = 0; i < list.length; i++) {
+    for (int i = 0; i < list.length; i++) {
       List<Widget> row = [];
       for (final item in list[i]) {
-        row.add(Container(
-          color: Colors.white,
-          alignment: Alignment.center,
-          margin: const EdgeInsets.only(top: 10),
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
-          child: item,
-        ));
+        row.add(
+          Container(
+            color: Colors.white,
+            alignment: Alignment.center,
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+            child: item,
+          ),
+        );
       }
       rows.add(baseLine(row, Colors.transparent));
     }

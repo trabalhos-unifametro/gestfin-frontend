@@ -41,15 +41,17 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
     return BaseLayout(
       title: "Mudar senha",
       body: Column(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 30),
-            width: MediaQuery.of(context).size.width,
-            constraints: const BoxConstraints(
-              minHeight: 300,
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 30, vertical: 24),
+            width: double.infinity,
+            constraints: BoxConstraints(
+              minHeight: isMobile ? 180 : 280,
             ),
             decoration: const BoxDecoration(
               image: DecorationImage(
@@ -60,15 +62,22 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisSize: MainAxisSize.max,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Redefinir senha', style: GoogleFonts.poppins(fontSize: 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold),),
+                Text(
+                  'Redefinir senha',
+                  style: GoogleFonts.poppins(
+                    fontSize: isMobile ? 22 : 25,
+                    color: AppColors.whiteSmoke,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.only(top: 30, bottom: 20),
-            width: MediaQuery.of(context).size.width,
+            padding: EdgeInsets.fromLTRB(isMobile ? 16 : 24, 24, isMobile ? 16 : 24, 24),
+            width: double.infinity,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,

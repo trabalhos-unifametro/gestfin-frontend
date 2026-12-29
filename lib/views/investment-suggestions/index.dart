@@ -14,15 +14,17 @@ class _InvestmentSuggestionsPageState extends State<InvestmentSuggestionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
     return BaseLayout(
         title: "Investimentos",
         body: Column(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              width: MediaQuery.of(context).size.width,
-              constraints: const BoxConstraints(
-                minHeight: 300,
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 30, vertical: 24),
+              width: double.infinity,
+              constraints: BoxConstraints(
+                minHeight: isMobile ? 190 : 280,
               ),
               decoration: const BoxDecoration(
                 image: DecorationImage(
@@ -33,16 +35,16 @@ class _InvestmentSuggestionsPageState extends State<InvestmentSuggestionsPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.max,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Sugestões de investimento', style: GoogleFonts.poppins(fontSize: 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold),),
-                  Text('Aqui vamos nos basear no seu perfil para encontrarmos os melhores investimentos', style: GoogleFonts.poppins(fontSize: 18, color: AppColors.whiteSmoke),),
-                  Text('de acordo com o seu gosto.', style: GoogleFonts.poppins(fontSize: 18, color: AppColors.whiteSmoke),),
+                  Text('Sugestões de investimento', style: GoogleFonts.poppins(fontSize: isMobile ? 21 : 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Text('Aqui vamos nos basear no seu perfil para encontrarmos os melhores investimentos de acordo com o seu gosto.', style: GoogleFonts.poppins(fontSize: isMobile ? 14 : 18, color: AppColors.whiteSmoke)),
                 ],
               ),
             ),
           ],
-        )
+        ),
     );
   }
 }

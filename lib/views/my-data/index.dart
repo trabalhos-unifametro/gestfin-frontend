@@ -242,15 +242,18 @@ class _MyDataPageState extends State<MyDataPage> {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final bool isMobile = screenWidth < 768;
+
     return BaseLayout(
       title: "Meus dados",
       body: Column(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 30),
-            width: MediaQuery.of(context).size.width,
-            constraints: const BoxConstraints(
-              minHeight: 300,
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 30, vertical: 24),
+            width: double.infinity,
+            constraints: BoxConstraints(
+              minHeight: isMobile ? 180 : 280,
             ),
             decoration: const BoxDecoration(
               image: DecorationImage(
@@ -261,28 +264,117 @@ class _MyDataPageState extends State<MyDataPage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
-              mainAxisSize: MainAxisSize.max,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Meus dados', style: GoogleFonts.poppins(fontSize: 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold),),
+                Text(
+                  'Meus dados',
+                  style: GoogleFonts.poppins(
+                    fontSize: isMobile ? 22 : 25,
+                    color: AppColors.whiteSmoke,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 30),
-            width: MediaQuery.of(context).size.width,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                    padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Form(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+            padding: EdgeInsets.symmetric(vertical: 20, horizontal: isMobile ? 16 : 30),
+            width: double.infinity,
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                vertical: isMobile ? 16 : 20,
+                horizontal: isMobile ? 16 : 24,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Form(
+                child: isMobile
+                    ? Column(
+                        children: [
+                          Input(
+                            fillColor: editName ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
+                            isEnabled: editName,
+                            controller: name,
+                            hintText: 'Nome completo do usuário',
+                            hasSuffix: true,
+                            suffixWithBorder: true,
+                            onTapSuffixIcon: onTapInputName,
+                            suffixIconData: editName ? MdiIcons.checkAll : MdiIcons.pencil,
+                          ),
+                          const SizedBox(height: 16),
+                          Input(
+                            fillColor: editEmail ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
+                            isEnabled: editEmail,
+                            controller: email,
+                            hintText: 'Email',
+                            hasSuffix: true,
+                            suffixWithBorder: true,
+                            onTapSuffixIcon: onTapInputEmail,
+                            suffixIconData: editEmail ? MdiIcons.checkAll : MdiIcons.pencil,
+                          ),
+                          const SizedBox(height: 16),
+                          Select(
+                            items: genders,
+                            selectedValue: selectedValue,
+                            hintText: 'Gênero',
+                            onChanged: onChangedSelectGender,
+                            hasSuffix: true,
+                            suffixWithBorder: true,
+                            onTapSuffixIcon: onTapSelectGender,
+                            isEnabled: editGender,
+                            fillColor: AppColors.whiteSmoke,
+                            suffixIconData: editGender ? MdiIcons.checkAll : MdiIcons.pencil,
+                          ),
+                          const SizedBox(height: 16),
+                          Input(
+                            fillColor: editCell ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
+                            isEnabled: editCell,
+                            controller: cellphone,
+                            hintText: '(00) 0 0000-0000',
+                            hasSuffix: true,
+                            suffixWithBorder: true,
+                            onTapSuffixIcon: onTapInputCell,
+                            suffixIconData: editCell ? MdiIcons.checkAll : MdiIcons.pencil,
+                            inputFormatters: [maskCell],
+                            type: TextInputType.phone,
+                          ),
+                          const SizedBox(height: 16),
+                          Input(
+                            fillColor: editTel ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
+                            isEnabled: editTel,
+                            controller: telephone,
+                            hintText: '(00) 0000-0000',
+                            hasSuffix: true,
+                            suffixWithBorder: true,
+                            onTapSuffixIcon: onTapInputTel,
+                            suffixIconData: editTel ? MdiIcons.checkAll : MdiIcons.pencil,
+                            inputFormatters: [maskTel],
+                            type: TextInputType.phone,
+                          ),
+                          const SizedBox(height: 16),
+                          Input(
+                            fillColor: editDate ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
+                            isEnabled: editDate,
+                            controller: dateBirth,
+                            hintText: 'Data de nascimento: DD/MM/AAAA',
+                            hasSuffix: true,
+                            suffixWithBorder: true,
+                            onTapSuffixIcon: onTapInputDate,
+                            suffixIconData: editDate ? MdiIcons.checkAll : MdiIcons.pencil,
+                            inputFormatters: [maskDateBirth],
+                            type: TextInputType.datetime,
+                          ),
+                          const SizedBox(height: 20),
+                          Button(
+                            onPressed: () => context.go('/redefinir-senha'),
+                            title: 'Redefinir minha senha',
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Flexible(
@@ -299,7 +391,7 @@ class _MyDataPageState extends State<MyDataPage> {
                                   onTapSuffixIcon: onTapInputName,
                                   suffixIconData: editName ? MdiIcons.checkAll : MdiIcons.pencil,
                                 ),
-                                const SizedBox(height: 30,),
+                                const SizedBox(height: 30),
                                 Row(
                                   children: [
                                     Flexible(
@@ -317,7 +409,7 @@ class _MyDataPageState extends State<MyDataPage> {
                                         suffixIconData: editGender ? MdiIcons.checkAll : MdiIcons.pencil,
                                       ),
                                     ),
-                                    const SizedBox(width: 30,),
+                                    const SizedBox(width: 24),
                                     Flexible(
                                       flex: 4,
                                       child: Input(
@@ -335,7 +427,7 @@ class _MyDataPageState extends State<MyDataPage> {
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 30,),
+                                const SizedBox(height: 30),
                                 Input(
                                   fillColor: editDate ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
                                   isEnabled: editDate,
@@ -351,7 +443,7 @@ class _MyDataPageState extends State<MyDataPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(width: 30,),
+                          const SizedBox(width: 24),
                           Flexible(
                             flex: 4,
                             child: Column(
@@ -366,7 +458,7 @@ class _MyDataPageState extends State<MyDataPage> {
                                   onTapSuffixIcon: onTapInputEmail,
                                   suffixIconData: editEmail ? MdiIcons.checkAll : MdiIcons.pencil,
                                 ),
-                                const SizedBox(height: 30,),
+                                const SizedBox(height: 30),
                                 Input(
                                   fillColor: editTel ? AppColors.whiteSmoke : Colors.black.withOpacity(0.5),
                                   isEnabled: editTel,
@@ -379,25 +471,21 @@ class _MyDataPageState extends State<MyDataPage> {
                                   inputFormatters: [maskTel],
                                   type: TextInputType.phone,
                                 ),
-                                const SizedBox(height: 30,),
+                                const SizedBox(height: 30),
                                 Button(
-                                  onPressed: () {
-                                    context.go('/redefinir-senha');
-                                  },
-                                  title: 'Redefinir minha senha'
+                                  onPressed: () => context.go('/redefinir-senha'),
+                                  title: 'Redefinir minha senha',
                                 ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                    )
-                )
-              ],
+              ),
             ),
           ),
         ],
-      )
+      ),
     );
   }
 }

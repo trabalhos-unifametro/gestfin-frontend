@@ -14,15 +14,17 @@ class _BasicMethodPageState extends State<BasicMethodPage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isMobile = MediaQuery.of(context).size.width < 600;
+
     return BaseLayout(
       title: "Método simples - 50% 30% 20%",
       body: Column(
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              width: MediaQuery.of(context).size.width,
-              constraints: const BoxConstraints(
-                minHeight: 300,
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 30, vertical: 24),
+              width: double.infinity,
+              constraints: BoxConstraints(
+                minHeight: isMobile ? 190 : 280,
               ),
               decoration: const BoxDecoration(
                 image: DecorationImage(
@@ -33,16 +35,16 @@ class _BasicMethodPageState extends State<BasicMethodPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.max,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('50%, 30% e 20%', style: GoogleFonts.poppins(fontSize: 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold),),
-                  Text('Conheça aqui o método 50, 30, 20, que serve para auxiliar na organização do seu', style: GoogleFonts.poppins(fontSize: 18, color: AppColors.whiteSmoke),),
-                  Text('orçamento.', style: GoogleFonts.poppins(fontSize: 18, color: AppColors.whiteSmoke),)
+                  Text('50%, 30% e 20%', style: GoogleFonts.poppins(fontSize: isMobile ? 21 : 25, color: AppColors.whiteSmoke, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Text('Conheça aqui o método 50, 30, 20, que serve para auxiliar na organização do seu orçamento.', style: GoogleFonts.poppins(fontSize: isMobile ? 14 : 18, color: AppColors.whiteSmoke)),
                 ],
               ),
             ),
           ],
-        )
+        ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gestfin_frontend/utils/app_colors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -23,10 +24,14 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
   bool toggleConfirmNewPassword = true;
   int indexTab = 0;
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  static const SystemUiOverlayStyle _overlayStyle = SystemUiOverlayStyle(
+    statusBarColor: AppColors.primary,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: AppColors.primary,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarDividerColor: Colors.transparent,
+  );
 
   @override
   void dispose() {
@@ -39,48 +44,61 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.of(context).size.width;
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
+    final bool isMobile = screenWidth < 600;
 
-    return Scaffold(
-      body: Container(
-        width: MediaQuery.of(context).size.width,
-        height: MediaQuery.of(context).size.height,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/background-auth.png'),
-            fit: BoxFit.cover,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _overlayStyle,
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/background-auth.png'),
+              fit: BoxFit.cover,
+            ),
           ),
-        ),
-        alignment: Alignment.center,
-        child: SafeArea(
-          top: true,
-          bottom: true,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: 24.0 + bottomInset),
-            child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 50),
-              color: Colors.transparent,
-              alignment: Alignment.center,
-              width: MediaQuery.of(context).size.width,
-              child:
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  child: Image.asset('assets/images/logo.png', fit: BoxFit.cover, width: 220,),
-                  onTap: () {
-                    context.go('/');
-                  },
-                ),
+          alignment: Alignment.center,
+          child: SafeArea(
+            top: true,
+            bottom: true,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                isMobile ? 16 : 24,
+                isMobile ? 24 : 40,
+                isMobile ? 16 : 24,
+                24.0 + bottomInset,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: EdgeInsets.only(bottom: isMobile ? 28 : 48),
+                    alignment: Alignment.center,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                          width: isMobile ? 170 : 220,
+                        ),
+                        onTap: () => context.go('/'),
+                      ),
+                    ),
+                  ),
+                  if (indexTab == 0)
+                    stepZero(isMobile)
+                  else if (indexTab == 1)
+                    stepOne(isMobile)
+                  else if (indexTab == 2)
+                    stepTwo(isMobile),
+                ],
               ),
             ),
-            const SizedBox(height: 80,),
-            if (indexTab == 0) stepZero()
-            else if (indexTab == 1) stepOne()
-            else if (indexTab == 2) stepTwo()
-          ],
-        ),
           ),
         ),
       ),
@@ -89,7 +107,7 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
 
   void nextStep() {
     setState(() {
-      switch(indexTab) {
+      switch (indexTab) {
         case 0:
           indexTab = 1;
           break;
@@ -104,33 +122,39 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
   }
 
   void changeTogglePassword() {
-    setState(() {
-      toggleNewPassword = !toggleNewPassword;
-    });
+    setState(() => toggleNewPassword = !toggleNewPassword);
   }
 
   void changeToggleConfirmPassword() {
-    setState(() {
-      toggleConfirmNewPassword = !toggleConfirmNewPassword;
-    });
+    setState(() => toggleConfirmNewPassword = !toggleConfirmNewPassword);
   }
 
-  Widget stepZero() {
+  Widget stepZero(bool isMobile) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 40),
-      constraints: const BoxConstraints(
-          maxWidth: 450
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        vertical: isMobile ? 24 : 30,
+        horizontal: isMobile ? 20 : 40,
       ),
+      constraints: const BoxConstraints(maxWidth: 450),
       decoration: BoxDecoration(
         color: Colors.white60,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
-          Text('Recuperação de senha', style: GoogleFonts.poppins(color: Colors.white, fontSize: 20),),
-          const SizedBox(height: 30,),
-          Text('Informe seu email abaixo e enviaremos um código de verificação para recuperar sua senha.', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),),
-          const SizedBox(height: 30,),
+          Text(
+            'Recuperação de senha',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Informe seu email abaixo e enviaremos um código de verificação para recuperar sua senha.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 14 : 15),
+          ),
+          const SizedBox(height: 24),
           Form(
             child: Column(
               children: [
@@ -139,13 +163,10 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
                   controller: email,
                   hintText: 'Informe seu email',
                   fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.emailAddress
+                  type: TextInputType.emailAddress,
                 ),
-                const SizedBox(height: 40,),
-                Button(
-                  title: 'Próximo',
-                  onPressed: nextStep,
-                ),
+                const SizedBox(height: 28),
+                Button(title: 'Próximo', onPressed: nextStep),
               ],
             ),
           ),
@@ -154,22 +175,32 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
     );
   }
 
-  Widget stepOne() {
+  Widget stepOne(bool isMobile) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 40),
-      constraints: const BoxConstraints(
-          maxWidth: 450
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        vertical: isMobile ? 24 : 30,
+        horizontal: isMobile ? 20 : 40,
       ),
+      constraints: const BoxConstraints(maxWidth: 450),
       decoration: BoxDecoration(
         color: Colors.white60,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
-          Text('Verificação do código', style: GoogleFonts.poppins(color: Colors.white, fontSize: 20),),
-          const SizedBox(height: 30,),
-          Text('Informe abaixo o código de verificação que enviamos ao seu email. Confira na caixa de entrada e spam.', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),),
-          const SizedBox(height: 30,),
+          Text(
+            'Verificação do código',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Informe abaixo o código de verificação que enviamos ao seu email. Confira na caixa de entrada e spam.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 14 : 15),
+          ),
+          const SizedBox(height: 24),
           Form(
             child: Column(
               children: [
@@ -181,15 +212,12 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
                   fontColor: AppColors.whiteSmoke,
                   type: TextInputType.text,
                   fontSize: 18,
-                  textLetterSpacing: 20,
-                  textHintLetterSpacing: 20,
+                  textLetterSpacing: isMobile ? 10 : 18,
+                  textHintLetterSpacing: isMobile ? 10 : 18,
                   maxLength: 5,
                 ),
-                const SizedBox(height: 40,),
-                Button(
-                  title: 'Próximo',
-                  onPressed: nextStep,
-                ),
+                const SizedBox(height: 28),
+                Button(title: 'Próximo', onPressed: nextStep),
               ],
             ),
           ),
@@ -198,22 +226,32 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
     );
   }
 
-  Widget stepTwo() {
+  Widget stepTwo(bool isMobile) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 40),
-      constraints: const BoxConstraints(
-          maxWidth: 450
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        vertical: isMobile ? 24 : 30,
+        horizontal: isMobile ? 20 : 40,
       ),
+      constraints: const BoxConstraints(maxWidth: 450),
       decoration: BoxDecoration(
         color: Colors.white60,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         children: [
-          Text('Redefinir senha', style: GoogleFonts.poppins(color: Colors.white, fontSize: 20),),
-          const SizedBox(height: 30,),
-          Text('Informe abaixo sua nova senha e confirme ela antes de salvar.', style: GoogleFonts.poppins(color: Colors.white, fontSize: 15),),
-          const SizedBox(height: 30,),
+          Text(
+            'Redefinir senha',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Informe abaixo sua nova senha e confirme ela antes de salvar.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 14 : 15),
+          ),
+          const SizedBox(height: 24),
           Form(
             child: Column(
               children: [
@@ -228,7 +266,7 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
                   onTapSuffixIcon: changeTogglePassword,
                   suffixIconData: toggleNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
                 ),
-                const SizedBox(height: 30,),
+                const SizedBox(height: 20),
                 Input(
                   isObscure: toggleConfirmNewPassword,
                   fillColor: Colors.white.withOpacity(0.5),
@@ -240,11 +278,8 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
                   onTapSuffixIcon: changeToggleConfirmPassword,
                   suffixIconData: toggleConfirmNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
                 ),
-                const SizedBox(height: 30,),
-                Button(
-                  title: 'Salvar',
-                  onPressed: nextStep,
-                ),
+                const SizedBox(height: 24),
+                Button(title: 'Salvar', onPressed: nextStep),
               ],
             ),
           ),
