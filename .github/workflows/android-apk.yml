@@ -52,13 +52,14 @@ jobs:
           TARGET="build/app/outputs/flutter-apk/gestfin-${SAFE_VERSION}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$TARGET"
           echo "path=$TARGET" >> "$GITHUB_OUTPUT"
-          echo "name=gestfin-${SAFE_VERSION}.apk" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=gestfin-apk-${SAFE_VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.apk.outputs.name }}
+          name: ${{ steps.apk.outputs.artifact_name }}
           path: ${{ steps.apk.outputs.path }}
+          compression-level: 0
           retention-days: 30
 
       - name: Attach APK to GitHub Release (on tag v*)
