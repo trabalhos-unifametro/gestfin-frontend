@@ -53,7 +53,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             ),
             decoration: const BoxDecoration(
               image: DecorationImage(
-                image: AssetImage('images/banner-homepage.png'),
+                image: AssetImage('assets/images/banner-homepage.png'),
                 fit: BoxFit.cover,
               ),
             ),

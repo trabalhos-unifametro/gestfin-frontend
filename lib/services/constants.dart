@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
-import 'dart:js' as js;
 
-bool isProduction = kReleaseMode;
-var hostname = js.context['location']['hostname'];
+const bool isProduction = kReleaseMode;
 
-var baseAPIs = hostname.toString();
-final urlAPIs = 'http://$baseAPIs:5005/api/v1';
+const String _rawApiBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://apigestfin.rafaelleonan.com.br/api/v1',
+);
+
+final String urlAPIs = _rawApiBaseUrl.endsWith('/')
+    ? _rawApiBaseUrl.substring(0, _rawApiBaseUrl.length - 1)
+    : _rawApiBaseUrl;
 
 // AUTHENTICATION ROUTES
 const routeLogin = '/auth/signin';

@@ -1,5 +1,3 @@
-import 'dart:html';
-
 import 'package:flutter/material.dart';
 import 'package:gestfin_frontend/services/user_service.dart';
 import 'package:gestfin_frontend/utils/alerts.dart';
@@ -256,7 +254,7 @@ class _MyDataPageState extends State<MyDataPage> {
             ),
             decoration: const BoxDecoration(
               image: DecorationImage(
-                image: AssetImage('images/banner-homepage.png'),
+                image: AssetImage('assets/images/banner-homepage.png'),
                 fit: BoxFit.cover,
               ),
             ),

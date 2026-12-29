@@ -27,7 +27,7 @@ class _AboutPageState extends State<AboutPage> {
               ),
               decoration: const BoxDecoration(
                 image: DecorationImage(
-                  image: AssetImage('images/banner-sobre.png'),
+                  image: AssetImage('assets/images/banner-sobre.png'),
                   fit: BoxFit.cover,
                 ),
               ),

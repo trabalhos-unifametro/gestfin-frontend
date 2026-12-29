@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:gestfin_frontend/views/expenses/index.dart';
 import 'package:go_router/go_router.dart';
 import '../services/session.dart';
@@ -62,16 +63,18 @@ final router = GoRouter(
           path: 'redefinir-senha',
           builder: (context, state) => const ChangePasswordPage(),
         ),
-        GoRoute(
-          name: 'Teste1',
-          path: 'teste-1',
-          builder: (context, state) => Teste1(),
-        ),
-        GoRoute(
-          name: 'CryptoPricesScreen',
-          path: 'teste-2',
-          builder: (context, state) => CryptoPricesScreen(),
-        ),
+        if (!kReleaseMode) ...[
+          GoRoute(
+            name: 'Teste1',
+            path: 'teste-1',
+            builder: (context, state) => Teste1(),
+          ),
+          GoRoute(
+            name: 'CryptoPricesScreen',
+            path: 'teste-2',
+            builder: (context, state) => CryptoPricesScreen(),
+          ),
+        ],
     ]
     ),
     GoRoute(
