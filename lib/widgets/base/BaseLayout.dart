@@ -72,21 +72,27 @@ class _BaseLayoutState extends State<BaseLayout> {
               ),
             ),
           ),
-          body: SizedBox(
-            height: MediaQuery.of(context).size.height - 100,
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  Container(
-                    color: AppColors.whiteSmoke,
-                    constraints: BoxConstraints(
-                      minHeight: MediaQuery.of(context).size.height - 170,
+          body: SafeArea(
+            top: false,
+            bottom: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          color: AppColors.whiteSmoke,
+                          child: widget.body,
+                        ),
+                        const Footer(),
+                      ],
                     ),
-                    child: widget.body,
                   ),
-                  const Footer()
-                ],
-              ),
+                );
+              },
             ),
           )
       ),

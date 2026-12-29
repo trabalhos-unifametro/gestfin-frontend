@@ -1,42 +1,64 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
-<!--  <base href="$FLUTTER_BASE_HREF">-->
   <base href="/">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="GestFin! É um projeto WEB para a Faculdade, voltado para educação financeira.">
-  <meta property="og:site_name" content="GestFin!">
-  <meta property="og:title" content="GestFin! Ferramenta para Educação Financeira">
-  <meta property="og:description" content="GestFin! É um projeto WEB para a Faculdade, voltado para educação financeira.">
-  <meta property="og:image" content="https://gestfin.rafaelleonan.com.br/icons/social_share_image.png">
-  <meta property="og:url" content="https://gestfin.rafaelleonan.com.br/">
-  <meta property="og:type" content="website">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B0B09">
 
-  <!-- iOS meta tags & icons -->
+  <title>GestFin — Educação Financeira e Organização Pessoal</title>
+  <meta name="description" content="GestFin: plataforma web e mobile para educação financeira, organização de despesas, metas e aplicação do método 50-30-20.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://gestfin.rafaelleonan.com.br/">
+
+  <!-- Open Graph -->
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GestFin">
+  <meta property="og:title" content="GestFin — Ferramenta para Educação Financeira">
+  <meta property="og:description" content="Organize suas despesas, defina objetivos financeiros e conheça o método 50-30-20 com a GestFin.">
+  <meta property="og:url" content="https://gestfin.rafaelleonan.com.br/">
+  <meta property="og:image" content="https://gestfin.rafaelleonan.com.br/icons/social_share_image.png">
+  <meta property="og:image:alt" content="GestFin — Educação Financeira">
+
+  <!-- Twitter Cards -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GestFin — Ferramenta para Educação Financeira">
+  <meta name="twitter:description" content="Organize suas despesas, defina objetivos financeiros e conheça o método 50-30-20 com a GestFin.">
+  <meta name="twitter:image" content="https://gestfin.rafaelleonan.com.br/icons/social_share_image.png">
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "GestFin",
+      "url": "https://gestfin.rafaelleonan.com.br/",
+      "description": "Plataforma web e mobile de educação financeira voltada para organização de despesas, metas e método 50-30-20.",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web, Android",
+      "inLanguage": "pt-BR",
+      "image": "https://gestfin.rafaelleonan.com.br/icons/social_share_image.png",
+      "author": {
+        "@type": "Person",
+        "name": "Rafael Leonan",
+        "url": "https://rafaelleonan.com.br"
+      }
+    }
+  </script>
+
+  <!-- iOS / PWA meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="gestfin_frontend">
+  <meta name="apple-mobile-web-app-title" content="GestFin">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>Gestfin</title>
   <link rel="manifest" href="manifest.json">
   <script>
     // The value below is injected by flutter build, do not touch.
@@ -57,7 +79,7 @@
       align-items: center;
       width: 100%;
       height: 100%;
-      background-color: #F4F4F4;
+      background-color: #0B0B09;
     }
     .loader {
         position: relative;
@@ -131,7 +153,7 @@
       <span></span>
     </div>
     <div class="loading-logo">
-      <img src="assets/assets/images/logo-splash-screen.png"/>
+      <img src="assets/assets/images/logo-splash-screen.png" alt="GestFin"/>
     </div>
   </div>
   <script>

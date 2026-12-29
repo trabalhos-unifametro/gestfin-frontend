@@ -124,6 +124,8 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
+
     return Scaffold(
       body: Container(
         width: MediaQuery.of(context).size.width,
@@ -135,7 +137,12 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
         alignment: Alignment.center,
-        child: Column(
+        child: SafeArea(
+          top: true,
+          bottom: true,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(bottom: 24.0 + bottomInset),
+            child: Column(
           children: [
             Container(
               padding: const EdgeInsets.symmetric(vertical: 50),
@@ -331,6 +338,8 @@ class _LoginPageState extends State<LoginPage> {
               ),
             )
           ],
+        ),
+          ),
         ),
       ),
     );
