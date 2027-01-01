@@ -51,8 +51,8 @@ class _BaseLayoutState extends State<BaseLayout> {
     final appState = Provider.of<AppState>(context);
     final double screenWidth = MediaQuery.of(context).size.width;
     final bool isMobile = screenWidth < 600;
-    final double heightTopBar = isMobile ? 76 : 96;
-    final double logoWidth = isMobile ? 116 : 190;
+    final bool isVeryNarrow = screenWidth < 460;
+    final double heightTopBar = isMobile ? 68 : 92;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _overlayStyle,
@@ -65,40 +65,47 @@ class _BaseLayoutState extends State<BaseLayout> {
             systemOverlayStyle: _overlayStyle,
             automaticallyImplyLeading: false,
             scrolledUnderElevation: 0,
+            elevation: 0,
             toolbarHeight: heightTopBar,
             backgroundColor: AppColors.primary,
+            surfaceTintColor: AppColors.primary,
             titleSpacing: 0,
             title: Container(
+              height: heightTopBar,
+              width: double.infinity,
               color: AppColors.primary,
-              padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 28),
+              padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      child: Image.asset(
-                        'assets/images/logo.png',
-                        fit: BoxFit.contain,
-                        width: logoWidth,
-                      ),
-                      onTap: () => context.go('/'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+                  _buildBrand(isMobile: isMobile, isVeryNarrow: isVeryNarrow),
+                  SizedBox(width: isMobile ? 10 : 16),
                   Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        _syncStatusBadge(appState.syncStatus, isMobile),
-                        SizedBox(width: isMobile ? 8 : 16),
-                        Flexible(
-                          child: appState.isLoggedIn
-                              ? menuOptions(appState, isMobile)
-                              : signInOrRegister(isMobile),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _syncStatusBadge(appState.syncStatus, isMobile),
+                            SizedBox(width: isMobile ? 8 : 16),
+                            appState.isLoggedIn
+                                ? menuOptions(
+                                    appState,
+                                    isMobile: isMobile,
+                                    isVeryNarrow: isVeryNarrow,
+                                  )
+                                : signInOrRegister(
+                                    isMobile: isMobile,
+                                    isVeryNarrow: isVeryNarrow,
+                                  ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
@@ -135,6 +142,51 @@ class _BaseLayoutState extends State<BaseLayout> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildBrand({required bool isMobile, required bool isVeryNarrow}) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => context.go('/'),
+        behavior: HitTestBehavior.opaque,
+        child: isMobile
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/images/logo-icone-app.png',
+                      width: isVeryNarrow ? 32 : 36,
+                      height: isVeryNarrow ? 32 : 36,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'GESTFIN',
+                    softWrap: false,
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    style: GoogleFonts.poppins(
+                      fontSize: isVeryNarrow ? 15 : 16.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.1,
+                      color: AppColors.yellowGold,
+                    ),
+                  ),
+                ],
+              )
+            : Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.contain,
+                width: 190,
+                height: 46,
+              ),
       ),
     );
   }
@@ -200,6 +252,9 @@ class _BaseLayoutState extends State<BaseLayout> {
             const SizedBox(width: 6),
             Text(
               label,
+              softWrap: false,
+              maxLines: 1,
+              overflow: TextOverflow.fade,
               style: GoogleFonts.poppins(
                 fontSize: isMobile ? 10.5 : 12,
                 fontWeight: FontWeight.w600,
@@ -297,21 +352,50 @@ class _BaseLayoutState extends State<BaseLayout> {
     }
   }
 
-  Widget signInOrRegister(bool isMobile) {
-    final double fontSize = isMobile ? 12 : 15;
+  Widget signInOrRegister({required bool isMobile, required bool isVeryNarrow}) {
     if (isMobile) {
-      return Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 5,
-        runSpacing: 2,
+      if (isVeryNarrow) {
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => context.go('/auth/login'),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppColors.yellowGold.withOpacity(0.85),
+                  width: 1,
+                ),
+                color: AppColors.yellowGold.withOpacity(0.12),
+              ),
+              child: Text(
+                'Entrar',
+                softWrap: false,
+                maxLines: 1,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.whiteSmoke,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           GestureDetector(
             onTap: () => context.go('/auth/login'),
             child: Text(
               'Entre',
+              softWrap: false,
+              maxLines: 1,
               style: GoogleFonts.poppins(
-                fontSize: fontSize,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 decoration: TextDecoration.underline,
                 decorationColor: AppColors.yellowGold,
@@ -319,13 +403,26 @@ class _BaseLayoutState extends State<BaseLayout> {
               ),
             ),
           ),
-          Text('ou', style: GoogleFonts.poppins(fontSize: fontSize - 1, color: AppColors.whiteSmoke)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Text(
+              'ou',
+              softWrap: false,
+              maxLines: 1,
+              style: GoogleFonts.poppins(
+                fontSize: 11.5,
+                color: AppColors.whiteSmoke.withOpacity(0.85),
+              ),
+            ),
+          ),
           GestureDetector(
             onTap: () => context.go('/auth/login'),
             child: Text(
               'Cadastre-se',
+              softWrap: false,
+              maxLines: 1,
               style: GoogleFonts.poppins(
-                fontSize: fontSize,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 decoration: TextDecoration.underline,
                 decorationColor: AppColors.yellowGold,
@@ -337,14 +434,19 @@ class _BaseLayoutState extends State<BaseLayout> {
       );
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+    const double fontSize = 15;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
+            onTap: () => context.go('/auth/login'),
             child: Text(
               'Entre',
+              softWrap: false,
+              maxLines: 1,
               style: GoogleFonts.poppins(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w700,
@@ -354,15 +456,28 @@ class _BaseLayoutState extends State<BaseLayout> {
                 color: AppColors.whiteSmoke,
               ),
             ),
-            onTap: () => context.go('/auth/login'),
           ),
         ),
-        Text('ou', style: GoogleFonts.poppins(fontSize: fontSize - 1, color: AppColors.whiteSmoke)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Text(
+            'ou',
+            softWrap: false,
+            maxLines: 1,
+            style: GoogleFonts.poppins(
+              fontSize: fontSize - 1,
+              color: AppColors.whiteSmoke.withOpacity(0.85),
+            ),
+          ),
+        ),
         MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
+            onTap: () => context.go('/auth/login'),
             child: Text(
               'Cadastre-se',
+              softWrap: false,
+              maxLines: 1,
               style: GoogleFonts.poppins(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w700,
@@ -372,22 +487,28 @@ class _BaseLayoutState extends State<BaseLayout> {
                 color: AppColors.whiteSmoke,
               ),
             ),
-            onTap: () => context.go('/auth/login'),
           ),
         ),
       ],
     );
   }
 
-  Widget menuOptions(AppState appState, bool isMobile) {
+  Widget menuOptions(
+    AppState appState, {
+    required bool isMobile,
+    required bool isVeryNarrow,
+  }) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (!isMobile)
           Text(
             'Bem-vindo de volta,',
-            style: GoogleFonts.poppins(fontSize: 13, color: AppColors.whiteSmoke),
+            softWrap: false,
+            maxLines: 1,
+            style: GoogleFonts.poppins(fontSize: 12.5, color: AppColors.whiteSmoke),
           ),
         DropdownButtonHideUnderline(
           child: DropdownButton2<int>(
@@ -395,6 +516,7 @@ class _BaseLayoutState extends State<BaseLayout> {
             isExpanded: true,
             hint: Text(
               appState.username.isNotEmpty ? appState.username : 'Minha conta',
+              softWrap: false,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
@@ -422,8 +544,8 @@ class _BaseLayoutState extends State<BaseLayout> {
             onChanged: (int? i) => selectMenuOptions(i, appState),
             buttonStyleData: ButtonStyleData(
               padding: EdgeInsets.zero,
-              height: 36,
-              width: isMobile ? 118 : 170,
+              height: 34,
+              width: isVeryNarrow ? 96 : (isMobile ? 116 : 170),
             ),
             menuItemStyleData: const MenuItemStyleData(
               height: 40,
