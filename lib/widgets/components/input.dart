@@ -21,6 +21,9 @@ class Input extends StatefulWidget {
   final double? textLetterSpacing;
   final TextAlign textAlign;
   final List<TextInputFormatter>? inputFormatters;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final void Function(String)? onFieldSubmitted;
 
   const Input({
     super.key,
@@ -40,7 +43,10 @@ class Input extends StatefulWidget {
     this.textHintLetterSpacing,
     this.textLetterSpacing,
     this.textAlign = TextAlign.start,
-    this.inputFormatters
+    this.inputFormatters,
+    this.focusNode,
+    this.textInputAction,
+    this.onFieldSubmitted,
   });
 
   @override
@@ -54,6 +60,9 @@ class _InputState extends State<Input> {
     return Stack(
       children: [
         TextFormField(
+          focusNode: widget.focusNode,
+          textInputAction: widget.textInputAction,
+          onFieldSubmitted: widget.onFieldSubmitted,
           textAlign: widget.textAlign,
           maxLength: widget.maxLength,
           obscureText: widget.isObscure,
