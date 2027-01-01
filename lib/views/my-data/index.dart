@@ -8,8 +8,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../../models/auth.dart';
+import '../../providers/index.dart';
 import '../../services/config.dart';
+import '../../services/swr_cache.dart';
 import '../../widgets/components/button.dart';
 import '../../widgets/components/input.dart';
 import '../../widgets/components/select.dart';
@@ -35,6 +38,7 @@ class _MyDataPageState extends State<MyDataPage> {
   bool editTel = false;
   bool editCell = false;
   bool editDate = false;
+  bool _isLoading = false;
   String? selectedValue;
   final List<String> genders = [
     'Masculino',
@@ -63,9 +67,8 @@ class _MyDataPageState extends State<MyDataPage> {
     super.initState();
   }
 
-  Future<void> getMyData() async {
-    Response data = await UserService().findMyData();
-    User user = User.fromJson(data.response);
+  void _applyUserMap(Map<String, dynamic> map) {
+    final User user = User.fromJson(map);
     name.text = user.name ?? '';
     if (user.gender?.toUpperCase() == 'M') {
       gender.text = 'M';
@@ -80,22 +83,48 @@ class _MyDataPageState extends State<MyDataPage> {
     dateBirth.text = user.dateBirth != null ? DateFormat('dd/MM/yyyy').format(user.dateBirth!) : '';
   }
 
+  Future<void> getMyData() async {
+    final appState = Provider.of<AppState>(context, listen: false);
+    final cached = await SwrCache.read('my_data');
+    if (cached is Map<String, dynamic> && mounted) {
+      setState(() => _applyUserMap(cached));
+    } else if (mounted) {
+      setState(() => _isLoading = true);
+    }
+
+    appState.startSync();
+    final Response data = await UserService().findMyData();
+    if (!mounted) return;
+
+    if (data.type == TypeResponse.success && data.response is Map<String, dynamic>) {
+      final map = data.response as Map<String, dynamic>;
+      _applyUserMap(map);
+      await SwrCache.write('my_data', map);
+      appState.finishSyncSuccess();
+    } else {
+      appState.finishSyncCached();
+    }
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
+
   Future<void> onTapInputName() async {
     if (editName) {
-      String? message = validateDateBirth();
-      if (message != null) {
-        Alert.show(context, message, type: TypeAlert.error);
-        setState(() => editName = false);
+      if (name.text.trim().isEmpty) {
+        Alert.show(context, 'Informe seu nome completo.', type: TypeAlert.error);
       } else {
-        await UserService().updateUserByColumn("NAME", name.text).then((res) {
+        await UserService().updateUserByColumn("NAME", name.text.trim()).then((res) {
+          if (!mounted) return;
           if (res.type == TypeResponse.error) {
-            Alert.show(context, res.response, type: TypeAlert.error);
+            Alert.show(context, res.response.toString(), type: TypeAlert.error);
           } else {
+            Provider.of<AppState>(context, listen: false).setUsername(name.text.trim());
             Alert.show(context, "Nome editado!", type: TypeAlert.success);
           }
         });
-        setState(() => editName = false);
       }
+      if (mounted) setState(() => editName = false);
     } else {
       setState(() => editName = true);
     }
@@ -103,20 +132,19 @@ class _MyDataPageState extends State<MyDataPage> {
 
   Future<void> onTapInputEmail() async {
     if (editEmail) {
-      String? message = validateDateBirth();
-      if (message != null) {
-        Alert.show(context, message, type: TypeAlert.error);
-        setState(() => editEmail = false);
+      if (email.text.trim().isEmpty || !email.text.contains('@')) {
+        Alert.show(context, 'Informe um e-mail válido.', type: TypeAlert.error);
       } else {
-        await UserService().updateUserByColumn("EMAIL", email.text).then((res) {
+        await UserService().updateUserByColumn("EMAIL", email.text.trim()).then((res) {
+          if (!mounted) return;
           if (res.type == TypeResponse.error) {
-            Alert.show(context, res.response, type: TypeAlert.error);
+            Alert.show(context, res.response.toString(), type: TypeAlert.error);
           } else {
             Alert.show(context, "Endereço de email editado!", type: TypeAlert.success);
           }
         });
-        setState(() => editEmail = false);
       }
+      if (mounted) setState(() => editEmail = false);
     } else {
       setState(() => editEmail = true);
     }
@@ -124,20 +152,15 @@ class _MyDataPageState extends State<MyDataPage> {
 
   Future<void> onTapInputTel() async {
     if (editTel) {
-      String? message = validateDateBirth();
-      if (message != null) {
-        Alert.show(context, message, type: TypeAlert.error);
-        setState(() => editTel = false);
-      } else {
-        await UserService().updateUserByColumn("TEL", telephone.text).then((res) {
-          if (res.type == TypeResponse.error) {
-            Alert.show(context, res.response, type: TypeAlert.error);
-          } else {
-            Alert.show(context, "Número do telefone editado!", type: TypeAlert.success);
-          }
-        });
-        setState(() => editTel = false);
-      }
+      await UserService().updateUserByColumn("TEL", telephone.text.trim()).then((res) {
+        if (!mounted) return;
+        if (res.type == TypeResponse.error) {
+          Alert.show(context, res.response.toString(), type: TypeAlert.error);
+        } else {
+          Alert.show(context, "Número do telefone editado!", type: TypeAlert.success);
+        }
+      });
+      if (mounted) setState(() => editTel = false);
     } else {
       setState(() => editTel = true);
     }
@@ -145,20 +168,15 @@ class _MyDataPageState extends State<MyDataPage> {
 
   Future<void> onTapInputCell() async {
     if (editCell) {
-      String? message = validateDateBirth();
-      if (message != null) {
-        Alert.show(context, message, type: TypeAlert.error);
-        setState(() => editCell = false);
-      } else {
-        await UserService().updateUserByColumn("CELL", cellphone.text).then((res) {
-          if (res.type == TypeResponse.error) {
-            Alert.show(context, res.response, type: TypeAlert.error);
-          } else {
-            Alert.show(context, "Número do celular editado!", type: TypeAlert.success);
-          }
-        });
-        setState(() => editCell = false);
-      }
+      await UserService().updateUserByColumn("CELL", cellphone.text.trim()).then((res) {
+        if (!mounted) return;
+        if (res.type == TypeResponse.error) {
+          Alert.show(context, res.response.toString(), type: TypeAlert.error);
+        } else {
+          Alert.show(context, "Número do celular editado!", type: TypeAlert.success);
+        }
+      });
+      if (mounted) setState(() => editCell = false);
     } else {
       setState(() => editCell = true);
     }
@@ -169,17 +187,17 @@ class _MyDataPageState extends State<MyDataPage> {
       String? message = validateDateBirth();
       if (message != null) {
         Alert.show(context, message, type: TypeAlert.error);
-        setState(() => editDate = false);
       } else {
         await UserService().updateUserByColumn("DATE_BIRTH", dateBirth.text).then((res) {
+          if (!mounted) return;
           if (res.type == TypeResponse.error) {
-            Alert.show(context, res.response, type: TypeAlert.error);
+            Alert.show(context, res.response.toString(), type: TypeAlert.error);
           } else {
             Alert.show(context, "Data de nascimento editada!", type: TypeAlert.success);
           }
         });
-        setState(() => editDate = false);
       }
+      if (mounted) setState(() => editDate = false);
     } else {
       setState(() => editDate = true);
     }
@@ -187,20 +205,15 @@ class _MyDataPageState extends State<MyDataPage> {
 
   Future<void> onTapSelectGender() async {
     if (editGender) {
-      String? message = validateDateBirth();
-      if (message != null) {
-        Alert.show(context, message, type: TypeAlert.error);
-        setState(() => editGender = false);
-      } else {
-        await UserService().updateUserByColumn("GENDER", gender.text).then((res) {
-          if (res.type == TypeResponse.error) {
-            Alert.show(context, res.response, type: TypeAlert.error);
-          } else {
-            Alert.show(context, "Gênero editado!", type: TypeAlert.success);
-          }
-        });
-        setState(() => editGender = false);
-      }
+      await UserService().updateUserByColumn("GENDER", gender.text).then((res) {
+        if (!mounted) return;
+        if (res.type == TypeResponse.error) {
+          Alert.show(context, res.response.toString(), type: TypeAlert.error);
+        } else {
+          Alert.show(context, "Gênero editado!", type: TypeAlert.success);
+        }
+      });
+      if (mounted) setState(() => editGender = false);
     } else {
       setState(() => editGender = true);
     }
@@ -247,6 +260,8 @@ class _MyDataPageState extends State<MyDataPage> {
 
     return BaseLayout(
       title: "Meus dados",
+      isLoading: _isLoading,
+      loadingText: 'Carregando seus dados...',
       body: Column(
         children: [
           Container(

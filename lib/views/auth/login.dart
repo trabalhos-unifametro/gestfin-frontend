@@ -33,6 +33,7 @@ class _LoginPageState extends State<LoginPage> {
   bool togglePasswordRegister = true;
   bool remember = false;
   bool disabledBtn = false;
+  bool disabledBtnRegister = false;
   late AuthenticationService authService = AuthenticationService();
   final List<String> genders = ['Masculino', 'Feminino'];
   late AppState appState;
@@ -90,6 +91,43 @@ class _LoginPageState extends State<LoginPage> {
   void changeDisabledBtnLogin(bool value) {
     if (!mounted) return;
     setState(() => disabledBtn = value);
+  }
+
+  void changeDisabledBtnRegister(bool value) {
+    if (!mounted) return;
+    setState(() => disabledBtnRegister = value);
+  }
+
+  String _extractError(dynamic res) {
+    if (res is Map && res['error'] != null) return res['error'].toString();
+    return res?.toString() ?? 'Ocorreu um erro!';
+  }
+
+  void signUp() async {
+    if (emailRegister.text.trim().isEmpty || passwordRegister.text.isEmpty) {
+      Alert.show(context, "Informe e-mail e senha para cadastrar!", type: TypeAlert.error);
+      return;
+    }
+    changeDisabledBtnRegister(true);
+    final res = await authService.signUp(
+      email: emailRegister.text,
+      password: passwordRegister.text,
+      gender: selectedValue,
+      dateBirth: dateBirthRegister.text,
+    );
+    if (!mounted) return;
+    if (res.type == TypeResponse.success && res.response is Map && res.response['token'] != null) {
+      final saved = await Session.save(res.response['token'], res.response['name'] ?? '');
+      if (!mounted) return;
+      if (saved) {
+        appState.setUsername(res.response['name'] ?? '');
+        appState.setIsLoggedIn(true);
+        context.go('/');
+      }
+    } else {
+      Alert.show(context, _extractError(res.response), type: TypeAlert.error);
+    }
+    changeDisabledBtnRegister(false);
   }
 
   void logIn() async {
@@ -307,8 +345,16 @@ class _LoginPageState extends State<LoginPage> {
             Button(
               disabled: disabledBtn,
               onPressed: logIn,
-              title: disabledBtn ? 'Aguarde...' : 'Entrar',
+              title: disabledBtn ? 'Conectando...' : 'Entrar',
             ),
+            if (disabledBtn) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Na primeira carga, o servidor pode levar alguns segundos para despertar.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white),
+              ),
+            ],
           ],
         ),
       ),
@@ -402,7 +448,11 @@ class _LoginPageState extends State<LoginPage> {
                 ],
               ),
             SizedBox(height: gap),
-            const Button(title: 'Cadastrar'),
+            Button(
+              disabled: disabledBtnRegister,
+              onPressed: signUp,
+              title: disabledBtnRegister ? 'Cadastrando...' : 'Cadastrar',
+            ),
           ],
         ),
       ),

@@ -17,6 +17,7 @@ class Response {
 
 class Api {
   final JsonDecoder _decoder = const JsonDecoder();
+  static const Duration _timeout = Duration(seconds: 65);
 
   Future<Map<String, String>> _buildHeaders() async {
     final String token = await Session.getToken();
@@ -44,16 +45,17 @@ class Api {
     final url = Uri.parse('$urlAPIs$route');
     final headers = await _buildHeaders();
     try {
-      final response =
-          await http.post(url, body: jsonEncode(body), headers: headers);
+      final response = await http
+          .post(url, body: jsonEncode(body), headers: headers)
+          .timeout(_timeout);
       final decoded = _decodeBody(response.body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return Response(TypeResponse.success, decoded);
       }
       return Response(TypeResponse.error, decoded);
-    } catch (error) {
+    } catch (_) {
       return Response(TypeResponse.error, {
-        'error': 'Ocorreu um erro, por favor entre em contato com o suporte.',
+        'error': 'Não foi possível conectar ao servidor no momento.',
       });
     }
   }
@@ -62,15 +64,16 @@ class Api {
     final url = Uri.parse('$urlAPIs$route${urlParams ?? ''}${query ?? ''}');
     final headers = await _buildHeaders();
     try {
-      final response = await http.get(url, headers: headers);
+      final response =
+          await http.get(url, headers: headers).timeout(_timeout);
       final decoded = _decodeBody(response.body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return Response(TypeResponse.success, decoded);
       }
       return Response(TypeResponse.error, decoded);
-    } catch (error) {
+    } catch (_) {
       return Response(TypeResponse.error, {
-        'error': 'Ocorreu um erro, por favor entre em contato com o suporte.',
+        'error': 'Não foi possível conectar ao servidor no momento.',
       });
     }
   }
@@ -79,16 +82,35 @@ class Api {
     final url = Uri.parse('$urlAPIs$route');
     final headers = await _buildHeaders();
     try {
-      final response =
-          await http.put(url, body: jsonEncode(body), headers: headers);
+      final response = await http
+          .put(url, body: jsonEncode(body), headers: headers)
+          .timeout(_timeout);
       final decoded = _decodeBody(response.body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return Response(TypeResponse.success, decoded);
       }
       return Response(TypeResponse.error, decoded);
-    } catch (error) {
+    } catch (_) {
       return Response(TypeResponse.error, {
-        'error': 'Ocorreu um erro, por favor entre em contato com o suporte.',
+        'error': 'Não foi possível conectar ao servidor no momento.',
+      });
+    }
+  }
+
+  Future<Response> delete(String route) async {
+    final url = Uri.parse('$urlAPIs$route');
+    final headers = await _buildHeaders();
+    try {
+      final response =
+          await http.delete(url, headers: headers).timeout(_timeout);
+      final decoded = _decodeBody(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return Response(TypeResponse.success, decoded);
+      }
+      return Response(TypeResponse.error, decoded);
+    } catch (_) {
+      return Response(TypeResponse.error, {
+        'error': 'Não foi possível conectar ao servidor no momento.',
       });
     }
   }

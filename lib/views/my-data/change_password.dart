@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:gestfin_frontend/services/config.dart';
+import 'package:gestfin_frontend/services/user_service.dart';
+import 'package:gestfin_frontend/utils/alerts.dart';
 import 'package:gestfin_frontend/utils/app_colors.dart';
 import 'package:gestfin_frontend/widgets/base/BaseLayout.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,23 +23,50 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   bool toggleCurrentPassword = true;
   bool toggleNewPassword = true;
   bool toggleConfirmNewPassword = true;
+  bool _saving = false;
 
-  void togglePasswordCurrent() {
-    setState(() {
-      toggleCurrentPassword = !toggleCurrentPassword;
-    });
+  @override
+  void dispose() {
+    currentPassword.dispose();
+    newPassword.dispose();
+    confirmNewPassword.dispose();
+    super.dispose();
   }
 
-  void toggleNewPasswordFunc() {
-    setState(() {
-      toggleNewPassword = !toggleNewPassword;
-    });
-  }
+  Future<void> _savePassword() async {
+    if (currentPassword.text.isEmpty ||
+        newPassword.text.isEmpty ||
+        confirmNewPassword.text.isEmpty) {
+      Alert.show(context, 'Preencha todos os campos de senha.', type: TypeAlert.error);
+      return;
+    }
+    if (newPassword.text != confirmNewPassword.text) {
+      Alert.show(context, 'A confirmação da nova senha não confere.', type: TypeAlert.error);
+      return;
+    }
 
-  void toggleConfirmNewPasswordFunc() {
-    setState(() {
-      toggleConfirmNewPassword = !toggleConfirmNewPassword;
-    });
+    setState(() => _saving = true);
+    final res = await UserService().changePassword(
+      currentPassword: currentPassword.text,
+      newPassword: newPassword.text,
+      confirmNewPassword: confirmNewPassword.text,
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+
+    if (res.type == TypeResponse.success) {
+      currentPassword.clear();
+      newPassword.clear();
+      confirmNewPassword.clear();
+      Alert.show(context, 'Nova senha salva com sucesso!', type: TypeAlert.success);
+    } else {
+      final msg = res.response is String
+          ? res.response
+          : (res.response is Map && res.response['error'] != null
+              ? res.response['error'].toString()
+              : 'Não foi possível atualizar a senha.');
+      Alert.show(context, msg, type: TypeAlert.error);
+    }
   }
 
   @override
@@ -83,10 +113,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
-                  constraints: const BoxConstraints(
-                    maxWidth: 550
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+                  constraints: const BoxConstraints(maxWidth: 550),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(5),
@@ -103,10 +131,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           type: TextInputType.visiblePassword,
                           hasSuffix: true,
                           suffixWithBorder: true,
-                          onTapSuffixIcon: togglePasswordCurrent,
+                          onTapSuffixIcon: () => setState(() => toggleCurrentPassword = !toggleCurrentPassword),
                           suffixIconData: toggleCurrentPassword ? MdiIcons.eyeOff : MdiIcons.eye,
                         ),
-                        const SizedBox(height: 20,),
+                        const SizedBox(height: 20),
                         Input(
                           isObscure: toggleNewPassword,
                           controller: newPassword,
@@ -114,10 +142,10 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           type: TextInputType.visiblePassword,
                           hasSuffix: true,
                           suffixWithBorder: true,
-                          onTapSuffixIcon: toggleNewPasswordFunc,
+                          onTapSuffixIcon: () => setState(() => toggleNewPassword = !toggleNewPassword),
                           suffixIconData: toggleNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
                         ),
-                        const SizedBox(height: 20,),
+                        const SizedBox(height: 20),
                         Input(
                           isObscure: toggleConfirmNewPassword,
                           controller: confirmNewPassword,
@@ -125,22 +153,30 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           type: TextInputType.visiblePassword,
                           hasSuffix: true,
                           suffixWithBorder: true,
-                          onTapSuffixIcon: toggleConfirmNewPasswordFunc,
+                          onTapSuffixIcon: () => setState(() => toggleConfirmNewPassword = !toggleConfirmNewPassword),
                           suffixIconData: toggleConfirmNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
                         ),
-                        const SizedBox(height: 20,),
-                        const Button(
-                          title: 'Salvar nova senha'
+                        const SizedBox(height: 10),
+                        Text(
+                          'Requisitos: mínimo 8 caracteres, 1 maiúscula, 1 minúscula, 1 número e 1 caractere especial.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(fontSize: 12, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 20),
+                        Button(
+                          disabled: _saving,
+                          onPressed: _savePassword,
+                          title: _saving ? 'Salvando...' : 'Salvar nova senha',
                         ),
                       ],
                     ),
-                  )
-                )
+                  ),
+                ),
               ],
             ),
           ),
         ],
-      )
+      ),
     );
   }
 }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:gestfin_frontend/services/authentication_service.dart';
+import 'package:gestfin_frontend/services/config.dart';
+import 'package:gestfin_frontend/utils/alerts.dart';
 import 'package:gestfin_frontend/utils/app_colors.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -16,12 +19,14 @@ class RecoverPasswordPage extends StatefulWidget {
 }
 
 class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
+  final AuthenticationService _authService = AuthenticationService();
   final TextEditingController email = TextEditingController();
   final TextEditingController code = TextEditingController();
   final TextEditingController newPassword = TextEditingController();
   final TextEditingController confirmNewPassword = TextEditingController();
   bool toggleNewPassword = true;
   bool toggleConfirmNewPassword = true;
+  bool _loading = false;
   int indexTab = 0;
 
   static const SystemUiOverlayStyle _overlayStyle = SystemUiOverlayStyle(
@@ -31,6 +36,7 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
     systemNavigationBarColor: AppColors.primary,
     systemNavigationBarIconBrightness: Brightness.light,
     systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
   );
 
   @override
@@ -40,6 +46,76 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
     newPassword.dispose();
     confirmNewPassword.dispose();
     super.dispose();
+  }
+
+  String _extractMsg(dynamic data, String fallback) {
+    if (data is String && data.trim().isNotEmpty) return data;
+    if (data is Map && data['error'] != null) return data['error'].toString();
+    return fallback;
+  }
+
+  Future<void> _submitStepZero() async {
+    if (email.text.trim().isEmpty || !email.text.contains('@')) {
+      Alert.show(context, 'Informe um e-mail válido.', type: TypeAlert.error);
+      return;
+    }
+    setState(() => _loading = true);
+    final res = await _authService.generateRecoverCode(email.text);
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (res.type == TypeResponse.success) {
+      Alert.show(context, _extractMsg(res.response, 'Código enviado ao seu e-mail!'), type: TypeAlert.success);
+      setState(() => indexTab = 1);
+    } else {
+      Alert.show(context, _extractMsg(res.response, 'Não foi possível enviar o código.'), type: TypeAlert.error);
+    }
+  }
+
+  Future<void> _submitStepOne() async {
+    if (code.text.trim().length != 5) {
+      Alert.show(context, 'Informe o código de 5 dígitos enviado ao seu e-mail.', type: TypeAlert.error);
+      return;
+    }
+    setState(() => _loading = true);
+    final res = await _authService.confirmRecoverCode(email.text, code.text);
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (res.type == TypeResponse.success) {
+      setState(() => indexTab = 2);
+    } else {
+      Alert.show(context, _extractMsg(res.response, 'Código inválido ou expirado.'), type: TypeAlert.error);
+    }
+  }
+
+  Future<void> _submitStepTwo() async {
+    if (newPassword.text.isEmpty || confirmNewPassword.text.isEmpty) {
+      Alert.show(context, 'Preencha e confirme a nova senha.', type: TypeAlert.error);
+      return;
+    }
+    if (newPassword.text != confirmNewPassword.text) {
+      Alert.show(context, 'As senhas não coincidem.', type: TypeAlert.error);
+      return;
+    }
+    setState(() => _loading = true);
+    final res = await _authService.recoverPassword(
+      email: email.text,
+      code: code.text,
+      newPassword: newPassword.text,
+      confirmNewPassword: confirmNewPassword.text,
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+
+    if (res.type == TypeResponse.success) {
+      Alert.show(context, _extractMsg(res.response, 'Senha redefinida com sucesso!'), type: TypeAlert.success);
+      Future.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) context.go('/auth/login');
+      });
+    } else {
+      Alert.show(context, _extractMsg(res.response, 'Não foi possível redefinir a senha.'), type: TypeAlert.error);
+    }
   }
 
   @override
@@ -105,30 +181,6 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
     );
   }
 
-  void nextStep() {
-    setState(() {
-      switch (indexTab) {
-        case 0:
-          indexTab = 1;
-          break;
-        case 1:
-          indexTab = 2;
-          break;
-        case 2:
-          indexTab = 0;
-          break;
-      }
-    });
-  }
-
-  void changeTogglePassword() {
-    setState(() => toggleNewPassword = !toggleNewPassword);
-  }
-
-  void changeToggleConfirmPassword() {
-    setState(() => toggleConfirmNewPassword = !toggleConfirmNewPassword);
-  }
-
   Widget stepZero(bool isMobile) {
     return Container(
       width: double.infinity,
@@ -148,26 +200,32 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Text(
             'Informe seu email abaixo e enviaremos um código de verificação para recuperar sua senha.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 14 : 15),
           ),
           const SizedBox(height: 24),
-          Form(
-            child: Column(
-              children: [
-                Input(
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: email,
-                  hintText: 'Informe seu email',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 28),
-                Button(title: 'Próximo', onPressed: nextStep),
-              ],
+          Input(
+            fillColor: Colors.white.withOpacity(0.5),
+            controller: email,
+            hintText: 'Informe seu email',
+            fontColor: AppColors.whiteSmoke,
+            type: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 28),
+          Button(
+            disabled: _loading,
+            title: _loading ? 'Enviando...' : 'Próximo',
+            onPressed: _submitStepZero,
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _loading ? null : () => context.go('/auth/login'),
+            child: Text(
+              'Voltar para o login',
+              style: GoogleFonts.poppins(color: Colors.white, fontSize: 13),
             ),
           ),
         ],
@@ -194,31 +252,37 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Text(
-            'Informe abaixo o código de verificação que enviamos ao seu email. Confira na caixa de entrada e spam.',
+            'Informe abaixo o código de verificação de 5 dígitos que enviamos ao seu email. Confira na caixa de entrada e spam.',
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 14 : 15),
           ),
           const SizedBox(height: 24),
-          Form(
-            child: Column(
-              children: [
-                Input(
-                  textAlign: TextAlign.center,
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: code,
-                  hintText: '_ _ _ _ _',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.text,
-                  fontSize: 18,
-                  textLetterSpacing: isMobile ? 10 : 18,
-                  textHintLetterSpacing: isMobile ? 10 : 18,
-                  maxLength: 5,
-                ),
-                const SizedBox(height: 28),
-                Button(title: 'Próximo', onPressed: nextStep),
-              ],
+          Input(
+            textAlign: TextAlign.center,
+            fillColor: Colors.white.withOpacity(0.5),
+            controller: code,
+            hintText: '_ _ _ _ _',
+            fontColor: AppColors.whiteSmoke,
+            type: TextInputType.text,
+            fontSize: 18,
+            textLetterSpacing: isMobile ? 10 : 18,
+            textHintLetterSpacing: isMobile ? 10 : 18,
+            maxLength: 5,
+          ),
+          const SizedBox(height: 28),
+          Button(
+            disabled: _loading,
+            title: _loading ? 'Validando...' : 'Próximo',
+            onPressed: _submitStepOne,
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _loading ? null : () => setState(() => indexTab = 0),
+            child: Text(
+              'Reenviar código / trocar e-mail',
+              style: GoogleFonts.poppins(color: Colors.white, fontSize: 13),
             ),
           ),
         ],
@@ -245,43 +309,41 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
             textAlign: TextAlign.center,
             style: GoogleFonts.poppins(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Text(
-            'Informe abaixo sua nova senha e confirme ela antes de salvar.',
+            'Informe abaixo sua nova senha (mín. 8 caracteres, maiúscula, minúscula, número e símbolo) e confirme antes de salvar.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 14 : 15),
+            style: GoogleFonts.poppins(color: Colors.white, fontSize: isMobile ? 13 : 14),
           ),
           const SizedBox(height: 24),
-          Form(
-            child: Column(
-              children: [
-                Input(
-                  isObscure: toggleNewPassword,
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: newPassword,
-                  hintText: 'Nova senha',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.visiblePassword,
-                  hasSuffix: true,
-                  onTapSuffixIcon: changeTogglePassword,
-                  suffixIconData: toggleNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
-                ),
-                const SizedBox(height: 20),
-                Input(
-                  isObscure: toggleConfirmNewPassword,
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: confirmNewPassword,
-                  hintText: 'Confirme sua nova senha',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.visiblePassword,
-                  hasSuffix: true,
-                  onTapSuffixIcon: changeToggleConfirmPassword,
-                  suffixIconData: toggleConfirmNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
-                ),
-                const SizedBox(height: 24),
-                Button(title: 'Salvar', onPressed: nextStep),
-              ],
-            ),
+          Input(
+            isObscure: toggleNewPassword,
+            fillColor: Colors.white.withOpacity(0.5),
+            controller: newPassword,
+            hintText: 'Nova senha',
+            fontColor: AppColors.whiteSmoke,
+            type: TextInputType.visiblePassword,
+            hasSuffix: true,
+            onTapSuffixIcon: () => setState(() => toggleNewPassword = !toggleNewPassword),
+            suffixIconData: toggleNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
+          ),
+          const SizedBox(height: 18),
+          Input(
+            isObscure: toggleConfirmNewPassword,
+            fillColor: Colors.white.withOpacity(0.5),
+            controller: confirmNewPassword,
+            hintText: 'Confirme sua nova senha',
+            fontColor: AppColors.whiteSmoke,
+            type: TextInputType.visiblePassword,
+            hasSuffix: true,
+            onTapSuffixIcon: () => setState(() => toggleConfirmNewPassword = !toggleConfirmNewPassword),
+            suffixIconData: toggleConfirmNewPassword ? MdiIcons.eyeOff : MdiIcons.eye,
+          ),
+          const SizedBox(height: 24),
+          Button(
+            disabled: _loading,
+            title: _loading ? 'Salvando...' : 'Salvar',
+            onPressed: _submitStepTwo,
           ),
         ],
       ),
