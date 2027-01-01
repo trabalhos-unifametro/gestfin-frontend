@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gestfin_frontend/views/expenses/index.dart';
+import 'package:gestfin_frontend/views/not_found/index.dart';
 import 'package:gestfin_frontend/views/splash/index.dart';
 import 'package:go_router/go_router.dart';
 import '../services/session.dart';
@@ -20,6 +21,7 @@ import '../views/testes/teste1.dart';
 
 final router = GoRouter(
   initialLocation: kIsWeb ? '/' : '/splash',
+  errorBuilder: (context, state) => const NotFoundPage(),
   routes: [
     if (!kIsWeb)
       GoRoute(
