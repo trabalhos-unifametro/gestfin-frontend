@@ -160,7 +160,7 @@ class _BaseLayoutState extends State<BaseLayout> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.asset(
-                      'assets/images/logo-icone-app.png',
+                      'assets/images/app-icon.png',
                       width: isVeryNarrow ? 32 : 36,
                       height: isVeryNarrow ? 32 : 36,
                       fit: BoxFit.cover,
