@@ -25,7 +25,6 @@ class _BrazilianDateInputFormatter extends TextInputFormatter {
     final String digits =
         rawDigits.length > 8 ? rawDigits.substring(0, 8) : rawDigits;
 
-    // Conta quantos dígitos havia antes do cursor para manter posição natural ao editar/apagar
     final int selectionEnd =
         newValue.selection.end.clamp(0, newValue.text.length);
     final int digitsBeforeCursor = newValue.text
@@ -81,6 +80,8 @@ class _LoginPageState extends State<LoginPage> {
 
   final TextInputFormatter _dateFormatter = _BrazilianDateInputFormatter();
 
+  bool _isRegisterTab = false;
+  String? _dateError;
   String? selectedValue;
   bool togglePassword = true;
   bool togglePasswordRegister = true;
@@ -103,11 +104,13 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     appState = Provider.of<AppState>(context, listen: false);
+    dateBirthRegister.addListener(_onDateChanged);
     super.initState();
   }
 
   @override
   void dispose() {
+    dateBirthRegister.removeListener(_onDateChanged);
     email.dispose();
     password.dispose();
     emailRegister.dispose();
@@ -122,6 +125,64 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  void _onDateChanged() {
+    final text = dateBirthRegister.text.trim();
+    if (text.isEmpty) {
+      if (_dateError != null) setState(() => _dateError = null);
+      return;
+    }
+    if (text.length == 10) {
+      final err = _validateBrazilianDate(text);
+      if (err != _dateError) setState(() => _dateError = err);
+    } else if (_dateError != null) {
+      setState(() => _dateError = null);
+    }
+  }
+
+  /// Valida se a data no formato DD/MM/AAAA existe de fato no calendário e não está no futuro.
+  String? _validateBrazilianDate(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(trimmed);
+    if (match == null) {
+      return 'Informe a data completa no formato DD/MM/AAAA.';
+    }
+    final int day = int.parse(match.group(1)!);
+    final int month = int.parse(match.group(2)!);
+    final int year = int.parse(match.group(3)!);
+    final DateTime now = DateTime.now();
+
+    if (month < 1 || month > 12) {
+      return 'Mês inválido. Use valores entre 01 e 12.';
+    }
+    if (year < 1900 || year > now.year) {
+      return 'Ano inválido. Informe um ano entre 1900 e ${now.year}.';
+    }
+    if (day < 1 || day > 31) {
+      return 'Dia inválido para o mês informado.';
+    }
+
+    final DateTime candidate = DateTime(year, month, day);
+    if (candidate.year != year ||
+        candidate.month != month ||
+        candidate.day != day) {
+      return 'Data inexistente no calendário.';
+    }
+    if (candidate.isAfter(DateTime(now.year, now.month, now.day))) {
+      return 'A data de nascimento não pode ser futura.';
+    }
+    return null;
+  }
+
+  void _switchTab(bool register) {
+    if (_isRegisterTab == register) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isRegisterTab = register;
+      _dateError = null;
+    });
+  }
+
   void changeTogglePassword() {
     setState(() => togglePassword = !togglePassword);
   }
@@ -130,11 +191,11 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => togglePasswordRegister = !togglePasswordRegister);
   }
 
-  Color getColorCheckbox(Set<MaterialState> states) {
-    const Set<MaterialState> interactiveStates = <MaterialState>{
-      MaterialState.pressed,
-      MaterialState.hovered,
-      MaterialState.focused,
+  Color getColorCheckbox(Set<WidgetState> states) {
+    const Set<WidgetState> interactiveStates = <WidgetState>{
+      WidgetState.pressed,
+      WidgetState.hovered,
+      WidgetState.focused,
     };
     if (states.any(interactiveStates.contains)) {
       return Colors.white70;
@@ -165,20 +226,22 @@ class _LoginPageState extends State<LoginPage> {
     if (emailRegister.text.trim().isEmpty || passwordRegister.text.isEmpty) {
       Alert.show(
         context,
-        "Informe e-mail e senha para cadastrar!",
+        'Informe e-mail e senha para cadastrar!',
         type: TypeAlert.error,
       );
       return;
     }
-    if (dateBirthRegister.text.isNotEmpty &&
-        dateBirthRegister.text.length < 10) {
-      Alert.show(
-        context,
-        "Informe a data de nascimento completa (DD/MM/AAAA).",
-        type: TypeAlert.error,
-      );
-      return;
+
+    if (dateBirthRegister.text.trim().isNotEmpty) {
+      final dateValidationError =
+          _validateBrazilianDate(dateBirthRegister.text);
+      if (dateValidationError != null) {
+        setState(() => _dateError = dateValidationError);
+        Alert.show(context, dateValidationError, type: TypeAlert.error);
+        return;
+      }
     }
+
     changeDisabledBtnRegister(true);
     final res = await authService.signUp(
       email: emailRegister.text,
@@ -219,7 +282,7 @@ class _LoginPageState extends State<LoginPage> {
               appState.setIsLoggedIn(true);
               context.go('/');
             } else {
-              Alert.show(context, "Ocorreu um erro!", type: TypeAlert.error);
+              Alert.show(context, 'Ocorreu um erro!', type: TypeAlert.error);
             }
             changeDisabledBtnLogin(false);
           });
@@ -229,13 +292,13 @@ class _LoginPageState extends State<LoginPage> {
         }
       }).catchError((_) {
         if (!mounted) return;
-        Alert.show(context, "Ocorreu um erro!", type: TypeAlert.error);
+        Alert.show(context, 'Ocorreu um erro!', type: TypeAlert.error);
         changeDisabledBtnLogin(false);
       });
     } else {
       Alert.show(
         context,
-        "Informe suas credenciais para prosseguir!",
+        'Informe suas credenciais para prosseguir!',
         type: TypeAlert.error,
       );
       changeDisabledBtnLogin(false);
@@ -246,7 +309,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final double screenWidth = MediaQuery.of(context).size.width;
     final double bottomInset = MediaQuery.of(context).viewPadding.bottom;
-    final bool isCompact = screenWidth < 780;
+    final bool isCompact = screenWidth < 600;
     final bool isNarrow = screenWidth < 430;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -269,75 +332,71 @@ class _LoginPageState extends State<LoginPage> {
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
                 isCompact ? 16 : 24,
-                isCompact ? 20 : 40,
+                isCompact ? 20 : 36,
                 isCompact ? 16 : 24,
                 24.0 + bottomInset,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: EdgeInsets.only(bottom: isCompact ? 24 : 40),
-                    alignment: Alignment.center,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        child: Image.asset(
-                          'assets/images/logo.png',
-                          fit: BoxFit.contain,
-                          width: isCompact ? 170 : 220,
-                        ),
-                        onTap: () => context.go('/'),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    constraints: BoxConstraints(
-                      maxWidth: isCompact ? 500 : 900,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white60,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: isCompact
-                        ? Column(
-                            children: [
-                              _buildLoginSection(isCompact: true),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 20),
-                                child: Divider(
-                                  height: 1,
-                                  thickness: 1,
-                                  color: Colors.white.withOpacity(0.5),
-                                ),
-                              ),
-                              _buildRegisterSection(
-                                isCompact: true,
-                                isNarrow: isNarrow,
-                              ),
-                            ],
-                          )
-                        : Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Expanded(
-                                child: _buildLoginSection(isCompact: false),
-                              ),
-                              Container(
-                                height: 380,
-                                width: 1,
-                                color: Colors.white.withOpacity(0.5),
-                              ),
-                              Expanded(
-                                child: _buildRegisterSection(
-                                  isCompact: false,
-                                  isNarrow: false,
-                                ),
-                              ),
-                            ],
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(bottom: isCompact ? 22 : 32),
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: GestureDetector(
+                            onTap: () => context.go('/'),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              fit: BoxFit.contain,
+                              width: isCompact ? 176 : 220,
+                            ),
                           ),
+                        ),
+                      ),
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(isCompact ? 20 : 32),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.58),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.35),
+                            width: 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildTabSwitcher(),
+                            const SizedBox(height: 24),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 220),
+                              switchInCurve: Curves.easeOut,
+                              switchOutCurve: Curves.easeIn,
+                              child: _isRegisterTab
+                                  ? KeyedSubtree(
+                                      key: const ValueKey('register-tab'),
+                                      child: _buildRegisterSection(
+                                        isCompact: isCompact,
+                                        isNarrow: isNarrow,
+                                      ),
+                                    )
+                                  : KeyedSubtree(
+                                      key: const ValueKey('login-tab'),
+                                      child: _buildLoginSection(
+                                        isCompact: isCompact,
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -346,131 +405,197 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  Widget _buildTabSwitcher() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withOpacity(0.35),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white.withOpacity(0.25)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _tabItem(
+              label: 'Entrar',
+              icon: Icons.login,
+              selected: !_isRegisterTab,
+              onTap: () => _switchTab(false),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _tabItem(
+              label: 'Criar conta',
+              icon: Icons.person_add_outlined,
+              selected: _isRegisterTab,
+              onTap: () => _switchTab(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tabItem({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: selected
+                ? Border.all(color: AppColors.yellowGold.withOpacity(0.75))
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? AppColors.yellowGold : Colors.white,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                softWrap: false,
+                maxLines: 1,
+                style: GoogleFonts.poppins(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? AppColors.yellowGold : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildLoginSection({required bool isCompact}) {
-    final double pad = isCompact ? 20 : 44;
-    final double gap = isCompact ? 20 : 32;
+    final double gap = isCompact ? 18 : 22;
 
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
-      child: Padding(
-        padding: EdgeInsets.all(pad),
-        child: Form(
-          child: Column(
-            children: [
-              Text(
-                'Entre',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
+      child: Form(
+        child: Column(
+          children: [
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(1),
+              child: Input(
+                focusNode: _loginEmailFocus,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => _loginPasswordFocus.requestFocus(),
+                fillColor: Colors.white.withOpacity(0.55),
+                controller: email,
+                hintText: 'Informe seu email',
+                fontColor: AppColors.whiteSmoke,
+                type: TextInputType.emailAddress,
               ),
-              SizedBox(height: gap),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(1),
-                child: Input(
-                  focusNode: _loginEmailFocus,
-                  textInputAction: TextInputAction.next,
-                  onFieldSubmitted: (_) => _loginPasswordFocus.requestFocus(),
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: email,
-                  hintText: 'Informe seu email',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.emailAddress,
-                ),
+            ),
+            SizedBox(height: gap),
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(2),
+              child: Input(
+                focusNode: _loginPasswordFocus,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => logIn(),
+                isObscure: togglePassword,
+                fillColor: Colors.white.withOpacity(0.55),
+                controller: password,
+                hintText: 'Informe sua senha',
+                fontColor: AppColors.whiteSmoke,
+                type: TextInputType.visiblePassword,
+                hasSuffix: true,
+                onTapSuffixIcon: changeTogglePassword,
+                suffixIconData: togglePassword ? MdiIcons.eyeOff : MdiIcons.eye,
               ),
-              SizedBox(height: gap),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(2),
-                child: Input(
-                  focusNode: _loginPasswordFocus,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => logIn(),
-                  isObscure: togglePassword,
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: password,
-                  hintText: 'Informe sua senha',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.visiblePassword,
-                  hasSuffix: true,
-                  onTapSuffixIcon: changeTogglePassword,
-                  suffixIconData: togglePassword ? MdiIcons.eyeOff : MdiIcons.eye,
-                ),
-              ),
-              SizedBox(height: isCompact ? 16 : 28),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                runSpacing: 8,
-                spacing: 12,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      FocusTraversalOrder(
-                        order: const NumericFocusOrder(3),
-                        child: Checkbox(
-                          checkColor: Colors.white,
-                          fillColor:
-                              MaterialStateProperty.resolveWith(getColorCheckbox),
-                          value: remember,
-                          side: const BorderSide(color: Colors.transparent),
-                          onChanged: (bool? value) {
-                            setState(() => remember = value ?? false);
-                          },
-                        ),
+            ),
+            SizedBox(height: isCompact ? 14 : 18),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 8,
+              spacing: 12,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FocusTraversalOrder(
+                      order: const NumericFocusOrder(3),
+                      child: Checkbox(
+                        checkColor: Colors.white,
+                        fillColor:
+                            WidgetStateProperty.resolveWith(getColorCheckbox),
+                        value: remember,
+                        side: const BorderSide(color: Colors.transparent),
+                        onChanged: (bool? value) {
+                          setState(() => remember = value ?? false);
+                        },
                       ),
-                      MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
-                          child: Text(
-                            'Lembrar de mim.',
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              color: Colors.white,
-                            ),
-                          ),
-                          onTap: () => setState(() => remember = !remember),
-                        ),
-                      ),
-                    ],
-                  ),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      child: Text(
-                        'Esqueceu sua senha?',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          color: Colors.white,
-                          decoration: TextDecoration.underline,
-                          decorationColor: Colors.white,
-                        ),
-                      ),
-                      onTap: () => context.go('/auth/recuperar-senha'),
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: gap),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(4),
-                child: Button(
-                  disabled: disabledBtn,
-                  onPressed: logIn,
-                  title: disabledBtn ? 'Conectando...' : 'Entrar',
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        child: Text(
+                          'Lembrar de mim.',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: Colors.white,
+                          ),
+                        ),
+                        onTap: () => setState(() => remember = !remember),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              if (disabledBtn) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Na primeira carga, o servidor pode levar alguns segundos para despertar.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white),
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    child: Text(
+                      'Esqueceu sua senha?',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: Colors.white,
+                        decoration: TextDecoration.underline,
+                        decorationColor: Colors.white,
+                      ),
+                    ),
+                    onTap: () => context.go('/auth/recuperar-senha'),
+                  ),
                 ),
               ],
+            ),
+            SizedBox(height: gap),
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(4),
+              child: Button(
+                disabled: disabledBtn,
+                onPressed: logIn,
+                title: disabledBtn ? 'Conectando...' : 'Entrar',
+              ),
+            ),
+            if (disabledBtn) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Na primeira carga, o servidor pode levar alguns segundos para despertar.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(fontSize: 11.5, color: Colors.white),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -480,8 +605,7 @@ class _LoginPageState extends State<LoginPage> {
     required bool isCompact,
     required bool isNarrow,
   }) {
-    final double pad = isCompact ? 20 : 44;
-    final double gap = isCompact ? 20 : 28;
+    final double gap = isCompact ? 18 : 20;
 
     final Widget genderWidget = FocusTraversalOrder(
       order: const NumericFocusOrder(3),
@@ -490,7 +614,7 @@ class _LoginPageState extends State<LoginPage> {
         selectedValue: selectedValue,
         hintText: 'Gênero',
         onChanged: onChangedSelect,
-        fillColor: Colors.white.withOpacity(0.5),
+        fillColor: Colors.white.withOpacity(0.55),
         fontColor: AppColors.whiteSmoke,
       ),
     );
@@ -501,94 +625,102 @@ class _LoginPageState extends State<LoginPage> {
         focusNode: _registerDateFocus,
         textInputAction: TextInputAction.done,
         onFieldSubmitted: (_) => signUp(),
-        fillColor: Colors.white.withOpacity(0.5),
+        fillColor: Colors.white.withOpacity(0.55),
         controller: dateBirthRegister,
         hintText: 'DD/MM/AAAA',
         fontColor: AppColors.whiteSmoke,
         type: TextInputType.number,
         maxLength: 10,
         inputFormatters: [_dateFormatter],
-        fontSize: 13,
+        fontSize: 13.5,
       ),
     );
 
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
-      child: Padding(
-        padding: EdgeInsets.all(pad),
-        child: Form(
-          child: Column(
-            children: [
-              Text(
-                'Cadastre-se',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
+      child: Form(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(1),
+              child: Input(
+                focusNode: _registerEmailFocus,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) =>
+                    _registerPasswordFocus.requestFocus(),
+                fillColor: Colors.white.withOpacity(0.55),
+                controller: emailRegister,
+                hintText: 'Informe seu email',
+                fontColor: AppColors.whiteSmoke,
+                type: TextInputType.emailAddress,
               ),
-              SizedBox(height: gap),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(1),
-                child: Input(
-                  focusNode: _registerEmailFocus,
-                  textInputAction: TextInputAction.next,
-                  onFieldSubmitted: (_) =>
-                      _registerPasswordFocus.requestFocus(),
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: emailRegister,
-                  hintText: 'Informe seu email',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.emailAddress,
-                ),
+            ),
+            SizedBox(height: gap),
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(2),
+              child: Input(
+                focusNode: _registerPasswordFocus,
+                textInputAction: TextInputAction.next,
+                onFieldSubmitted: (_) => _registerDateFocus.requestFocus(),
+                isObscure: togglePasswordRegister,
+                fillColor: Colors.white.withOpacity(0.55),
+                controller: passwordRegister,
+                hintText: 'Informe uma senha',
+                fontColor: AppColors.whiteSmoke,
+                type: TextInputType.visiblePassword,
+                hasSuffix: true,
+                onTapSuffixIcon: changeTogglePasswordRegister,
+                suffixIconData:
+                    togglePasswordRegister ? MdiIcons.eyeOff : MdiIcons.eye,
               ),
-              SizedBox(height: gap),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(2),
-                child: Input(
-                  focusNode: _registerPasswordFocus,
-                  textInputAction: TextInputAction.next,
-                  onFieldSubmitted: (_) => _registerDateFocus.requestFocus(),
-                  isObscure: togglePasswordRegister,
-                  fillColor: Colors.white.withOpacity(0.5),
-                  controller: passwordRegister,
-                  hintText: 'Informe uma senha',
-                  fontColor: AppColors.whiteSmoke,
-                  type: TextInputType.visiblePassword,
-                  hasSuffix: true,
-                  onTapSuffixIcon: changeTogglePasswordRegister,
-                  suffixIconData:
-                      togglePasswordRegister ? MdiIcons.eyeOff : MdiIcons.eye,
-                ),
+            ),
+            SizedBox(height: gap),
+            if (isNarrow)
+              Column(
+                children: [
+                  genderWidget,
+                  const SizedBox(height: 14),
+                  dateWidget,
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(child: genderWidget),
+                  const SizedBox(width: 14),
+                  Expanded(child: dateWidget),
+                ],
               ),
-              SizedBox(height: gap),
-              if (isNarrow)
-                Column(
-                  children: [
-                    genderWidget,
-                    const SizedBox(height: 16),
-                    dateWidget,
-                  ],
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(child: genderWidget),
-                    const SizedBox(width: 16),
-                    Expanded(child: dateWidget),
-                  ],
+            if (_dateError != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.danger.withOpacity(0.88),
+                  borderRadius: BorderRadius.circular(6),
                 ),
-              SizedBox(height: gap),
-              FocusTraversalOrder(
-                order: const NumericFocusOrder(5),
-                child: Button(
-                  disabled: disabledBtnRegister,
-                  onPressed: signUp,
-                  title: disabledBtnRegister ? 'Cadastrando...' : 'Cadastrar',
+                child: Text(
+                  _dateError!,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
-          ),
+            SizedBox(height: gap),
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(5),
+              child: Button(
+                disabled: disabledBtnRegister,
+                onPressed: signUp,
+                title: disabledBtnRegister ? 'Cadastrando...' : 'Cadastrar',
+              ),
+            ),
+          ],
         ),
       ),
     );

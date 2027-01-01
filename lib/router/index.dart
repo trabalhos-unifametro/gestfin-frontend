@@ -19,31 +19,35 @@ import '../views/testes/teste1.dart';
 
 
 final router = GoRouter(
-  initialLocation: '/splash',
+  initialLocation: kIsWeb ? '/' : '/splash',
   routes: [
-    GoRoute(
-      name: 'SplashPage',
-      path: '/splash',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const SplashPage(),
-        transitionDuration: const Duration(milliseconds: 300),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
+    if (!kIsWeb)
+      GoRoute(
+        name: 'SplashPage',
+        path: '/splash',
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          child: const SplashPage(),
+          transitionDuration: const Duration(milliseconds: 300),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+        ),
       ),
-    ),
     GoRoute(
       name: 'HomePage',
       path: '/',
-      pageBuilder: (context, state) => CustomTransitionPage(
-        key: state.pageKey,
-        child: const HomePage(),
-        transitionDuration: const Duration(milliseconds: 380),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
-      ),
+      pageBuilder: (context, state) => kIsWeb
+          ? NoTransitionPage(key: state.pageKey, child: const HomePage())
+          : CustomTransitionPage(
+              key: state.pageKey,
+              child: const HomePage(),
+              transitionDuration: const Duration(milliseconds: 380),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                return FadeTransition(opacity: animation, child: child);
+              },
+            ),
       routes: [
         GoRoute(
           name: 'ExpensesPage',
