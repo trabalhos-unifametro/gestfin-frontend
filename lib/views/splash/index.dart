@@ -16,8 +16,7 @@ class SplashPage extends StatefulWidget {
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final Animation<double> _fadeAnimation;
-  late final Animation<double> _scaleAnimation;
+  late final Animation<double> _spinnerFadeAnimation;
 
   static const SystemUiOverlayStyle _overlayStyle = SystemUiOverlayStyle(
     statusBarColor: AppColors.primary,
@@ -34,14 +33,11 @@ class _SplashPageState extends State<SplashPage>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 450),
     );
-    _fadeAnimation = CurvedAnimation(
+    _spinnerFadeAnimation = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeOutCubic,
-    );
-    _scaleAnimation = Tween<double>(begin: 0.90, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
     );
     _controller.forward();
     _bootstrapAndNavigate();
@@ -80,37 +76,38 @@ class _SplashPageState extends State<SplashPage>
       value: _overlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.primary,
-        body: SafeArea(
-          child: Center(
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      'assets/images/splash-logo.png',
-                      width: 176,
-                      height: 176,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.yellowGold.withOpacity(0.85),
-                        ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(
+              child: Image.asset(
+                'assets/images/splash-logo.png',
+                width: 176,
+                height: 176,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                gaplessPlayback: true,
+              ),
+            ),
+            Center(
+              child: Transform.translate(
+                offset: const Offset(0, 128),
+                child: FadeTransition(
+                  opacity: _spinnerFadeAnimation,
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.yellowGold.withOpacity(0.85),
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
